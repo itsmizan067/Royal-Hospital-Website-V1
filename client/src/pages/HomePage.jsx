@@ -2,33 +2,109 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import DoctorCard from '../components/DoctorCard.jsx';
+import HeroAmbientBackground from '../components/HeroAmbientBackground.jsx';
+import HospitalLocationCard from '../components/HospitalLocationCard.jsx';
+import Reveal from '../components/Reveal.jsx';
+import RoyalLogo from '../components/RoyalLogo.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { localizeBlogCategory, localizeSpecialtyName } from '../utils/i18n.js';
 
-const SPECIALTY_COL_1 = [
-  { name: 'Pediatrics', slug: 'pediatrics' },
-  { name: 'Gynaecology & Obstetrics / Maternity', slug: 'gynaecology-obstetrics-maternity' },
-  { name: 'General Surgery', slug: 'general-surgery' },
-  { name: 'Dermatology & Venereology', slug: 'dermatology-venereology' },
-  { name: 'ENT', slug: 'ent' },
+const SPECIALTIES = [
+  { num: '01', name: 'Pediatrics', slug: 'pediatrics' },
+  { num: '02', name: 'Medicine', slug: 'medicine' },
+  { num: '03', name: 'Gynaecology & Obstetrics', slug: 'gynaecology-obstetrics-maternity' },
+  { num: '04', name: 'Orthopaedics', slug: 'orthopaedics' },
+  { num: '05', name: 'General Surgery', slug: 'general-surgery' },
+  { num: '06', name: 'Infertility Care', slug: 'infertility-care' },
+  { num: '07', name: 'Dermatology & Venereology', slug: 'dermatology-venereology' },
+  { num: '08', name: 'Neuromedicine', slug: 'neuromedicine' },
+  { num: '09', name: 'ENT Specialist Care', slug: 'ent' },
+  { num: '10', name: 'Heart & Medicine Care', slug: 'heart-medicine-care' },
 ];
 
-const SPECIALTY_COL_2 = [
-  { name: 'Medicine', slug: 'medicine' },
-  { name: 'Orthopaedics', slug: 'orthopaedics' },
-  { name: 'Infertility care', slug: 'infertility-care' },
-  { name: 'Neuromedicine', slug: 'neuromedicine' },
-  { name: 'Heart & Medicine care', slug: 'heart-medicine-care' },
+const DIAGNOSTIC_CAPABILITIES = [
+  {
+    title: '4D Color Ultrasound',
+    titleBn: '৪ডি কালার আল্ট্রাসাউন্ড',
+    detail: 'High-resolution obstetric, abdominal, and Doppler imaging.',
+    detailBn: 'প্রেগন্যান্সি, অ্যাবডোমেন এবং কালার ডপলার আল্ট্রাসাউন্ড ও নির্ভুল রিপোর্ট।',
+  },
+  {
+    title: 'Digital & Dental X-Ray',
+    titleBn: 'ডিজিটাল ও ডেন্টাল X-Ray',
+    detail: 'Low-dose rapid radiographic imaging with clear reporting.',
+    detailBn: 'কম রেডিয়েশনে দ্রুত ডিজিটাল X-Ray এবং স্পষ্ট রিপোর্ট।',
+  },
+  {
+    title: 'ECG & Cardiac Screening',
+    titleBn: 'ECG ও হৃদরোগ পরীক্ষা',
+    detail: 'Immediate heart rhythm evaluation for preventive & urgent care.',
+    detailBn: 'নিয়মিত স্বাস্থ্য পরীক্ষা ও জরুরি প্রয়োজনে তাৎক্ষণিক ECG সেবা।',
+  },
+  {
+    title: 'Automated Pathology Lab',
+    titleBn: 'আধুনিক প্যাথলজি Laboratory',
+    detail: 'Reliable blood, hormone, diabetes, and biochemistry testing.',
+    detailBn: 'রক্তের CBC, ডায়াবেটিস, হরমোন ও বায়োকেমিস্ট্রি পরীক্ষার নির্ভরযোগ্য Laboratory।',
+  },
 ];
 
-export default function HomePage({ lang }) {
+const VISIT_STEPS_BN = [
+  {
+    stepLabel: 'ধাপ ০১',
+    title: 'সঠিক ডাক্তার ও ডিপার্টমেন্ট বেছে নিন',
+    description: 'আমাদের ডিপার্টমেন্টসমূহ থেকে আপনার প্রয়োজন অনুযায়ী বিশেষজ্ঞ চিকিৎসক এবং চেম্বারের সময় দেখুন।',
+    cta: 'ডাক্তার খুঁজুন',
+  },
+  {
+    stepLabel: 'ধাপ ০২',
+    title: 'সহজেই অ্যাপয়েন্টমেন্ট নিন',
+    description: 'পছন্দের তারিখ ও সময় দিয়ে অনলাইনে বা ফোনে অ্যাপয়েন্টমেন্ট নিন। আমাদের ডেস্ক থেকে দ্রুত কনফার্ম করা হবে।',
+    cta: 'অ্যাপয়েন্টমেন্ট নিন',
+  },
+  {
+    stepLabel: 'ধাপ ০৩',
+    title: 'পরামর্শ, পরীক্ষা ও রিপোর্ট এক ছাদের নিচে',
+    description: 'বহির্বিভাগ (OPD) চেম্বার, রোগ নির্ণয় সেবা, Laboratory ও ২৪/৭ ফার্মেসি — সবকিছু একই সাথে।',
+    cta: 'রোগীর নির্দেশিকা পড়ুন',
+  },
+];
+
+export default function HomePage() {
+  const { lang, L } = useLanguage();
   const navigate = useNavigate();
+  const { content } = useSiteContent();
+  const home = content.home;
   const [featuredDoctors, setFeaturedDoctors] = useState([]);
   const [articles, setArticles] = useState([]);
+  const [directorySpecialties, setDirectorySpecialties] = useState(SPECIALTIES);
   const [careType, setCareType] = useState('specialist');
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
 
   useEffect(() => {
-    api.getDoctors({ featured: 'true' }).then((data) => setFeaturedDoctors(data.doctors)).catch(() => {});
-    api.getJournal().then((data) => setArticles(data.articles)).catch(() => {});
+    api
+      .getDoctors({ featured: 'true' })
+      .then((data) => setFeaturedDoctors(data.doctors))
+      .catch(() => {});
+    api
+      .getJournal()
+      .then((data) => setArticles(data.articles))
+      .catch(() => {});
+    api
+      .getServices()
+      .then((data) => {
+        if (Array.isArray(data.specialties) && data.specialties.length > 0) {
+          setDirectorySpecialties(
+            data.specialties.slice(0, 10).map((item, idx) => ({
+              num: String(idx + 1).padStart(2, '0'),
+              name: item.name,
+              slug: item.slug,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleFindCare = (e) => {
@@ -52,570 +128,571 @@ export default function HomePage({ lang }) {
     );
   };
 
+  const heroMetricsBn = [
+    { value: '২৪/৭', label: 'জরুরি বিভাগ ও ফার্মেসি' },
+    { value: '১২+', label: 'বিশেষজ্ঞ চিকিৎসক' },
+    { value: '৪ডি', label: 'আল্ট্রাসাউন্ড ও রোগ নির্ণয় সেবা' },
+  ];
+
   return (
     <div>
-      {/* Hero upper panel */}
-      <section className="hero-upper">
-        <div className="eyebrow-row">
-          <span className="eyebrow-rule" />
-          <p className="eyebrow" style={{ fontSize: 10 }}>
-            Taherpur, Bagmara · Since 2018
-          </p>
-        </div>
+      {/* Flagship Split Hero with Continuous Minimal Dynamic Background */}
+      <section className="hero-section">
+        <HeroAmbientBackground />
 
-        <h1 className="hero-title">
-          {lang === 'bn'
-            ? 'আপনার ঘরের কাছেই নির্ভরযোগ্য চিকিৎসা।'
-            : 'Care that feels close to home.'}
-        </h1>
-
-        <p className="hero-subtitle">
-          {lang === 'bn'
-            ? 'তাহেরপুর ও বাগমারায় আপনার ও আপনার পরিবারের জন্য বিশেষজ্ঞ চিকিৎসা সেবা।'
-            : 'Specialist care for you and your family, here in Taherpur.'}
-        </p>
-
-        <div className="hero-actions">
-          <Link to="/appointments" className="btn btn-primary">
-            <span>{lang === 'bn' ? 'অ্যাপয়েন্টমেন্ট নিন' : 'Book an Appointment'}</span>
-            <span>↗</span>
-          </Link>
-          <Link to="/doctors" className="btn btn-secondary">
-            <span>{lang === 'bn' ? 'ডাক্তার খুঁজুন' : 'Find a Doctor'}</span>
-            <span>↗</span>
-          </Link>
-        </div>
-
-        <p className="hero-note">
-          24/7 hospital &amp; emergency care · Appointments by request
-        </p>
-      </section>
-
-      {/* Hero photo band */}
-      <section className="hero-photo-band">
-        <img
-          src="/assets/hero-photo.png"
-          alt="Royal Ultrasound & Hospital care team"
-          className="hero-photo-bg"
-        />
-        <div className="hero-photo-fade" />
-        <img
-          src="/assets/icons/sweeping-hero-boundary.svg"
-          alt=""
-          className="hero-sweep"
-        />
-
-        <div className="hero-caption-row">
-          <span style={{ color: '#f0f6fc', fontSize: 15, fontStyle: 'italic' }}>
-            Every person. Every story.
-          </span>
-          <span style={{ color: '#c8e4f0', fontSize: 10 }}>
-            ROYAL CARE / OUR PROMISE · Illustrative care photography.
-          </span>
-        </div>
-
-        <div className="brand-medallion">
-          <img src="/assets/royal-logo.png" alt="Royal Ultrasound & Hospital logo" />
-        </div>
-      </section>
-
-      {/* Floating Quick Care Finder */}
-      <section className="care-finder-wrap">
-        <form className="care-finder-card" onSubmit={handleFindCare}>
-          <div className="finder-heading">
-            <p className="eyebrow" style={{ fontSize: 10 }}>Your next step</p>
-            <h2>How can we help you today?</h2>
-          </div>
-
-          <div className="finder-divider" />
-
-          <div className="finder-field">
-            <label htmlFor="care-type">I&apos;m looking for</label>
-            <select
-              id="care-type"
-              className="select-control"
-              value={careType}
-              onChange={(e) => setCareType(e.target.value)}
-            >
-              <option value="specialist">A specialist consultation</option>
-              <option value="appointment">Request an appointment</option>
-              <option value="diagnostics">Ultrasound, X-ray &amp; pathology</option>
-            </select>
-          </div>
-
-          <div className="finder-divider" />
-
-          <div className="finder-field">
-            <label htmlFor="area-of-care">Area of care</label>
-            <select
-              id="area-of-care"
-              className="select-control"
-              value={selectedSpecialty}
-              onChange={(e) => setSelectedSpecialty(e.target.value)}
-            >
-              <option value="">Choose a specialty</option>
-              <option value="Women’s health">Gynaecology &amp; Obstetrics / Maternity</option>
-              <option value="Child health">Pediatrics</option>
-              <option value="ENT">ENT</option>
-              <option value="Medicine">Medicine</option>
-              <option value="Surgery">General Surgery</option>
-              <option value="Skin & VD">Dermatology &amp; Venereology</option>
-              <option value="Orthopaedics">Orthopaedics</option>
-              <option value="Neuromedicine">Neuromedicine</option>
-              <option value="Heart care">Heart &amp; Medicine care</option>
-              <option value="Diabetes">Diabetes care</option>
-            </select>
-          </div>
-
-          <button type="submit" className="btn btn-primary" style={{ padding: '16px 28px' }}>
-            <span>Find care</span>
-            <span>↗</span>
-          </button>
-        </form>
-      </section>
-
-      {/* Specialty overview */}
-      <section className="section-pad">
-        <div className="container">
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              gap: 32,
-              marginBottom: 38,
-            }}
-          >
-            <div style={{ maxWidth: 680 }}>
-              <p className="eyebrow" style={{ marginBottom: 14 }}>Care for every chapter</p>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: 48,
-                  lineHeight: 1.15,
-                  letterSpacing: '-0.3px',
-                }}
-              >
-                The right care. A little closer.
-              </h2>
-            </div>
-            <div style={{ maxWidth: 360 }}>
-              <p style={{ margin: '0 0 16px', fontSize: 16, lineHeight: 1.7, color: 'var(--slate-muted)' }}>
-                Care for every stage of life.
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <div className="eyebrow-row">
+              <span className="eyebrow-rule" />
+              <p className="eyebrow">
+                {L(home.hero.eyebrow, 'তাহেরপুর, বাগমারা · ২০১৮ সাল থেকে পরিবারের নির্ভরযোগ্য চিকিৎসাসেবা')}
               </p>
-              <Link to="/services" style={{ fontSize: 14, color: 'var(--navy)', fontWeight: 500 }}>
-                Explore all care &amp; services ↗
+            </div>
+
+            <h1 className="hero-title">
+              {lang === 'bn' ? (
+                <>
+                  আপনার ঘরের কাছেই{' '}
+                  <span className="hero-title-accent">নির্ভরযোগ্য বিশেষজ্ঞ চিকিৎসা।</span>
+                </>
+              ) : (
+                <>
+                  {home.hero.title}{' '}
+                  <span className="hero-title-accent">{home.hero.titleAccent}</span>
+                </>
+              )}
+            </h1>
+
+            <p className="hero-subtitle">
+              {L(
+                home.hero.subtitle,
+                'তাহেরপুর ও বাগমারার মানুষের জন্য বিশেষজ্ঞ চিকিৎসক, ৪ডি আল্ট্রাসাউন্ড, আধুনিক প্যাথলজি Laboratory এবং ২৪/৭ জরুরি বিভাগ ও ফার্মেসি সেবা।'
+              )}
+            </p>
+
+            <div className="hero-actions">
+              <Link to="/appointments" className="btn btn-primary" style={{ padding: '14px 26px', fontSize: 15 }}>
+                <span>{L('Book an Appointment', 'অ্যাপয়েন্টমেন্ট নিন')}</span>
+                <span className="btn-arrow" aria-hidden="true">↗</span>
+              </Link>
+              <Link to="/doctors" className="btn btn-secondary" style={{ padding: '14px 24px', fontSize: 15 }}>
+                <span>{L('Find a Doctor', 'ডাক্তার খুঁজুন')}</span>
+                <span className="btn-arrow" aria-hidden="true">↗</span>
               </Link>
             </div>
-          </div>
 
-          <div className="grid-2">
-            <div>
-              {SPECIALTY_COL_1.map((item) => (
-                <Link key={item.slug} to={`/services/${item.slug}`} className="specialty-link">
-                  <span>{item.name}</span>
-                  <span>↗</span>
-                </Link>
+            <div className="hero-metrics">
+              {(lang === 'bn' ? heroMetricsBn : home.hero.metrics || []).map((metric, idx) => (
+                <div key={idx} className="hero-metric">
+                  <span className="hero-metric-value">{metric.value}</span>
+                  <span className="hero-metric-label">{metric.label}</span>
+                </div>
               ))}
             </div>
-            <div>
-              {SPECIALTY_COL_2.map((item) => (
-                <Link key={item.slug} to={`/services/${item.slug}`} className="specialty-link">
-                  <span>{item.name}</span>
-                  <span>↗</span>
-                </Link>
-              ))}
+          </div>
+
+          <div className="hero-visual-frame">
+            <div className="hero-visual">
+              <img
+                src={home.hero.image || '/assets/hero-photo.png'}
+                alt={L('Royal Ultrasound & Hospital patient care', 'রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল রোগী সেবা')}
+                className="hero-visual-img"
+                referrerPolicy="no-referrer"
+              />
+              <div className="hero-visual-scrim" />
+              <div className="hero-visual-footer">
+                <div className="hero-visual-tagline">
+                  <strong>{L(home.hero.visualTitle, 'প্রতিটি মানুষ। প্রতিটি যত্ন।')}</strong>
+                  <span>{L(home.hero.visualSubtitle, 'রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল · তাহেরপুর')}</span>
+                </div>
+                <RoyalLogo height={36} interactive={false} />
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Integrated Quick Care Finder */}
+        <div className="care-finder-wrap">
+          <form className="care-finder-card" onSubmit={handleFindCare}>
+            <div className="finder-heading">
+              <p className="eyebrow">{L('Quick Care Finder', 'সহজ সেবা অনুসন্ধান')}</p>
+              <h2>{L('How can we help today?', 'কীভাবে সাহায্য করতে পারি?')}</h2>
+            </div>
+
+            <div className="finder-divider" />
+
+            <div className="finder-field">
+              <label htmlFor="care-type">{L("I'm looking for", 'আমি খুঁজছি')}</label>
+              <select
+                id="care-type"
+                className="select-control"
+                value={careType}
+                onChange={(e) => setCareType(e.target.value)}
+              >
+                <option value="specialist">
+                  {L('A specialist consultation', 'বিশেষজ্ঞ চিকিৎসকের পরামর্শ')}
+                </option>
+                <option value="appointment">
+                  {L('Book an Appointment', 'অ্যাপয়েন্টমেন্ট নিন')}
+                </option>
+                <option value="diagnostics">
+                  {L('Diagnostic Services (Ultrasound, X-Ray & Laboratory)', 'রোগ নির্ণয় সেবা (আল্ট্রাসাউন্ড, X-Ray ও Laboratory)')}
+                </option>
+              </select>
+            </div>
+
+            <div className="finder-divider" />
+
+            <div className="finder-field">
+              <label htmlFor="area-of-care">
+                {L('Select Your Department', 'আপনার ডিপার্টমেন্ট নির্বাচন করুন')}
+              </label>
+              <select
+                id="area-of-care"
+                className="select-control"
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
+              >
+                <option value="">{L('All Departments', 'সকল ডিপার্টমেন্ট')}</option>
+                <option value="Women’s health">{L('Gynaecology & Obstetrics / Maternity', 'গাইনি ও প্রসূতি ডিপার্টমেন্ট')}</option>
+                <option value="Child health">{L('Pediatrics', 'শিশু ডিপার্টমেন্ট (Pediatrics)')}</option>
+                <option value="ENT">{L('ENT', 'নাক, কান ও গলা (ENT)')}</option>
+                <option value="Medicine">{L('Medicine', 'মেডিসিন ডিপার্টমেন্ট')}</option>
+                <option value="Surgery">{L('General Surgery', 'সার্জারি ডিপার্টমেন্ট')}</option>
+                <option value="Skin & VD">{L('Dermatology & Venereology', 'চর্ম ও যৌন রোগ')}</option>
+                <option value="Orthopaedics">{L('Orthopaedics', 'অর্থোপেডিকস ডিপার্টমেন্ট')}</option>
+                <option value="Neuromedicine">{L('Neuromedicine', 'নিউরোমেডিসিন ডিপার্টমেন্ট')}</option>
+                <option value="Heart care">{L('Heart & Medicine care', 'হৃদরোগ ও মেডিসিন')}</option>
+                <option value="Diabetes">{L('Diabetes care', 'ডায়াবেটিস কেয়ার')}</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ minHeight: 48, padding: '13px 28px' }}
+            >
+              <span>{L('Find care', 'খুঁজুন')}</span>
+              <span className="btn-arrow" aria-hidden="true">↗</span>
+            </button>
+          </form>
+        </div>
       </section>
 
-      {/* Diagnostics feature band */}
+      {/* Clinical Specialties Directory */}
+      <section className="section-pad">
+        <div className="container">
+          <Reveal>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: 24,
+                marginBottom: 24,
+              }}
+            >
+              <div style={{ maxWidth: 640 }}>
+                <div className="eyebrow-row" style={{ marginBottom: 12 }}>
+                  <span className="eyebrow-rule" />
+                  <p className="eyebrow">{L(home.specialtiesHeader.eyebrow, 'আমাদের ডিপার্টমেন্টসমূহ')}</p>
+                </div>
+                <h2 className="section-heading">
+                  {L(home.specialtiesHeader.title, 'প্রয়োজনীয় সব ডিপার্টমেন্ট ও বিশেষজ্ঞ চিকিৎসক এক জায়গায়।')}
+                </h2>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
+                <p className="section-lead" style={{ maxWidth: 360 }}>
+                  {L(
+                    home.specialtiesHeader.description,
+                    'মেডিসিন, গাইনি, শিশু, সার্জারি ও ENT সহ ১০টিরও বেশি ডিপার্টমেন্টে নিয়মিত বহির্বিভাগ (OPD) চেম্বার ও পরামর্শ।'
+                  )}
+                </p>
+                <Link to="/services" className="text-action-link" style={{ fontSize: 15 }}>
+                  <span>{L('Explore Our Services', 'আমাদের সেবাগুলো সম্পর্কে জানুন')}</span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={80}>
+            <div className="specialty-grid">
+              {directorySpecialties.map((item) => (
+                <Link key={item.slug} to={`/services/${item.slug}`} className="specialty-link">
+                  <span className="specialty-link-left">
+                    <span className="specialty-index">{item.num}</span>
+                    <span>{localizeSpecialtyName(item, lang)}</span>
+                  </span>
+                  <span className="specialty-arrow" aria-hidden="true">↗</span>
+                </Link>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Modern Diagnostics Showcase (Deep Sapphire Animated Band) */}
       <section className="dark-band section-pad">
+        <div className="dark-band-glow" aria-hidden="true">
+          <div className="dark-band-orb-1" />
+          <div className="dark-band-orb-2" />
+        </div>
+
         <div
           className="container"
           style={{
+            position: 'relative',
+            zIndex: 1,
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 56,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: 40,
             alignItems: 'center',
           }}
         >
-          <div>
-            <img
-              src="/assets/diagnostics-photo.png"
-              alt="Diagnostic care at Royal Ultrasound & Hospital"
+          <Reveal direction="left">
+            <div
               style={{
-                width: '100%',
-                height: 400,
-                objectFit: 'cover',
-                borderRadius: 6,
-                display: 'block',
+                borderRadius: 'var(--radius-xl)',
+                overflow: 'hidden',
+                border: '1px solid rgba(215, 234, 246, 0.18)',
+                boxShadow: '0 24px 56px -18px rgba(0, 0, 0, 0.45)',
               }}
-            />
-            <p style={{ margin: '8px 0 0', fontSize: 10, color: 'var(--ice-subtext)' }}>
-              Illustrative diagnostic care imagery.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <p className="eyebrow" style={{ color: 'var(--pink-soft)' }}>
-              Clarity starts with a conversation
-            </p>
-            <h2 style={{ margin: 0, fontSize: 44, lineHeight: 1.12, color: 'var(--bg-page)' }}>
-              Thoughtful support. Modern diagnostics.
-            </h2>
-            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: 'var(--ice-text)' }}>
-              4D ultrasound, digital and dental X-ray, ECG and pathology.
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-              <Link to="/services/ultrasound-imaging" className="btn btn-pink">
-                <span>Ultrasound &amp; Imaging</span>
-                <span>↗</span>
-              </Link>
-              <Link to="/services/pathology" className="btn btn-pink">
-                <span>Explore pathology</span>
-                <span>↗</span>
-              </Link>
+            >
+              <img
+                src={home.diagnosticsBand.image || '/assets/diagnostics-photo.png'}
+                alt={L('Diagnostic care at Royal Ultrasound & Hospital', 'রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটালের রোগ নির্ণয় সেবা')}
+                referrerPolicy="no-referrer"
+                style={{
+                  width: '100%',
+                  height: 440,
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
             </div>
-          </div>
+          </Reveal>
+
+          <Reveal direction="right" delay={100}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              <div className="eyebrow-row">
+                <span className="eyebrow-rule" />
+                <p className="eyebrow" style={{ color: '#7dd3fc' }}>
+                  {L(home.diagnosticsBand.eyebrow, 'রোগ নির্ণয় সেবা')}
+                </p>
+              </div>
+              <h2 className="section-heading" style={{ color: '#ffffff' }}>
+                {L(home.diagnosticsBand.title, 'নির্ভুল পরীক্ষা ও দ্রুত রিপোর্ট — আধুনিক রোগ নির্ণয় সেবা।')}
+              </h2>
+              <p style={{ margin: 0, fontSize: 17, lineHeight: 1.7, color: 'var(--ice-text)' }}>
+                {L(
+                  home.diagnosticsBand.description,
+                  '৪ডি কালার আল্ট্রাসাউন্ড, ডিজিটাল X-Ray, ECG এবং আধুনিক প্যাথলজি Laboratory পরীক্ষার মাধ্যমে দ্রুত ও নির্ভরযোগ্য রিপোর্ট পাচ্ছেন তাহেরপুরেই।'
+                )}
+              </p>
+
+              <div className="grid-2" style={{ gap: 14, marginTop: 4 }}>
+                {(lang === 'bn'
+                  ? DIAGNOSTIC_CAPABILITIES.map((c) => ({ title: c.titleBn, detail: c.detailBn }))
+                  : home.diagnosticsBand.cards || DIAGNOSTIC_CAPABILITIES
+                ).map((cap, idx) => (
+                  <div key={idx} className="dark-feature-card">
+                    <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#ffffff' }}>
+                      {cap.title}
+                    </h3>
+                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--ice-subtext)' }}>
+                      {cap.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>
+                <Link to="/services/ultrasound-imaging" className="btn btn-light">
+                  <span>{L('Ultrasound & Imaging', 'আল্ট্রাসাউন্ড ও ৪ডি ইমেজিং')}</span>
+                  <span className="btn-arrow" aria-hidden="true">↗</span>
+                </Link>
+                <Link to="/services/pathology" className="btn btn-ghost-dark">
+                  <span>{L('Explore Pathology', 'প্যাথলজি ও Laboratory')}</span>
+                  <span className="btn-arrow" aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Featured Doctors */}
+      {/* Featured Specialists */}
       <section className="section-pad">
         <div className="container">
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              gap: 24,
-              marginBottom: 32,
-            }}
-          >
-            <div>
-              <p className="eyebrow" style={{ marginBottom: 14 }}>People behind your care</p>
-              <h2 style={{ margin: 0, fontSize: 48, lineHeight: 1.12 }}>
-                Find someone to turn to.
-              </h2>
+          <Reveal>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: 20,
+                marginBottom: 24,
+              }}
+            >
+              <div>
+                <div className="eyebrow-row" style={{ marginBottom: 12 }}>
+                  <span className="eyebrow-rule" />
+                  <p className="eyebrow">{L(home.doctorsHeader.eyebrow, 'বিশেষজ্ঞ চিকিৎসক')}</p>
+                </div>
+                <h2 className="section-heading">
+                  {L(home.doctorsHeader.title, 'আমাদের অভিজ্ঞ ডাক্তার ও চেম্বারের সময়')}
+                </h2>
+              </div>
+              <Link to="/doctors" className="btn btn-secondary">
+                <span>{L('Find a Doctor', 'সব ডাক্তার দেখুন')}</span>
+                <span className="btn-arrow" aria-hidden="true">↗</span>
+              </Link>
             </div>
-            <Link to="/doctors" className="btn btn-outline">
-              <span>Meet all doctors</span>
-              <span>↗</span>
-            </Link>
-          </div>
+          </Reveal>
 
           <div className="grid-3">
-            {featuredDoctors.map((doctor) => (
-              <DoctorCard key={doctor.id} doctor={doctor} />
+            {featuredDoctors.map((doctor, index) => (
+              <Reveal key={doctor.id} delay={index * 70}>
+                <DoctorCard doctor={doctor} />
+              </Reveal>
             ))}
           </div>
-
-          <p style={{ margin: '24px 0 0', fontSize: 13, color: 'var(--slate-muted)' }}>
-            Request a visit. We’ll call to confirm the details.
-          </p>
         </div>
       </section>
 
-      {/* Hospital Story */}
-      <section className="section-pad" style={{ backgroundColor: 'var(--bg-ice)' }}>
+      {/* How Your Visit Works */}
+      <section className="tint-band section-pad">
+        <div className="container">
+          <Reveal>
+            <div style={{ maxWidth: 640, marginBottom: 24 }}>
+              <div className="eyebrow-row" style={{ marginBottom: 10 }}>
+                <span className="eyebrow-rule" />
+                <p className="eyebrow">{L(home.visitSteps.eyebrow, 'সহজ চিকিৎসাসেবা প্রক্রিয়া')}</p>
+              </div>
+              <h2 className="section-heading">
+                {L(home.visitSteps.title, 'অ্যাপয়েন্টমেন্ট থেকে রিপোর্ট — সহজ ৩টি ধাপে সেবা নিন।')}
+              </h2>
+            </div>
+          </Reveal>
+
+          <div className="grid-3">
+            {(home.visitSteps.cards || []).map((step, idx) => {
+              const linkTargets = [
+                { to: '/doctors', label: L('Find a Doctor', 'ডাক্তার খুঁজুন') },
+                { to: '/appointments', label: L('Book an Appointment', 'অ্যাপয়েন্টমেন্ট নিন') },
+                { to: '/patient-guide', label: L('Read the patient guide', 'রোগীর নির্দেশিকা পড়ুন') },
+              ];
+              const cta = linkTargets[idx] || linkTargets[0];
+              const bnStep = VISIT_STEPS_BN[idx];
+              return (
+                <Reveal key={idx} delay={idx * 90}>
+                  <div className="step-card" style={{ height: '100%' }}>
+                    <span className="step-number">
+                      {lang === 'bn' && bnStep ? bnStep.stepLabel : step.stepLabel}
+                    </span>
+                    <h3 style={{ margin: 0, fontSize: 23, lineHeight: 1.25, color: 'var(--navy-deep)' }}>
+                      {lang === 'bn' && bnStep ? bnStep.title : step.title}
+                    </h3>
+                    <p style={{ margin: 0, fontSize: 16, lineHeight: 1.65, color: 'var(--slate-muted)', flex: 1 }}>
+                      {lang === 'bn' && bnStep ? bnStep.description : step.description}
+                    </p>
+                    <Link to={cta.to} className="text-action-link" style={{ fontSize: 15 }}>
+                      <span>{cta.label}</span>
+                      <span aria-hidden="true">↗</span>
+                    </Link>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Rooted in Bagmara Story */}
+      <section className="section-pad">
         <div
           className="container"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 64,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: 40,
             alignItems: 'center',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24, alignItems: 'flex-start' }}>
-            <p className="eyebrow">Rooted in Bagmara</p>
-            <h2 style={{ margin: 0, fontSize: 48, lineHeight: 1.12 }}>
-              A local beginning. A lasting commitment.
-            </h2>
-            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: 'var(--slate-muted)' }}>
-              Serving Bagmara with modern healthcare since 2018.
-            </p>
-            <Link to="/about" className="btn btn-outline">
-              <span>The Royal Care story</span>
-              <span>↗</span>
-            </Link>
-          </div>
+          <Reveal direction="left">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-start' }}>
+              <div className="eyebrow-row">
+                <span className="eyebrow-rule" />
+                <p className="eyebrow">{L(home.storyBand.eyebrow, 'আমাদের পথচলা')}</p>
+              </div>
+              <h2 className="section-heading">
+                {L(home.storyBand.title, 'তাহেরপুর ও বাগমারার মানুষের আস্থার হাসপাতাল।')}
+              </h2>
+              <p className="section-lead">
+                {L(
+                  home.storyBand.description,
+                  '২০১৮ সাল থেকে আমাদের লক্ষ্য ছিল একটাই — ভালো ডাক্তার, নির্ভরযোগ্য রোগ নির্ণয় সেবা এবং জরুরি চিকিৎসাসেবার জন্য যেন কোনো পরিবারকে দূরের শহরে ছুটতে না হয়।'
+                )}
+              </p>
+              <Link to="/about" className="btn btn-secondary" style={{ marginTop: 4 }}>
+                <span>{L('Read the Royal Care story', 'আমাদের সম্পর্কে আরও জানুন')}</span>
+                <span className="btn-arrow" aria-hidden="true">↗</span>
+              </Link>
+            </div>
+          </Reveal>
 
-          <div>
-            <img
-              src="/assets/story-photo.png"
-              alt="Serving our community since 2018"
+          <Reveal direction="right" delay={100}>
+            <div
               style={{
-                width: '100%',
-                height: 360,
-                objectFit: 'cover',
-                borderRadius: 6,
-                display: 'block',
+                borderRadius: 'var(--radius-xl)',
+                overflow: 'hidden',
+                boxShadow: 'var(--shadow-float)',
+                border: '1px solid var(--border-subtle)',
               }}
-            />
-            <p style={{ margin: '8px 0 14px', fontSize: 10, color: 'var(--slate-muted)' }}>
-              Illustrative care imagery
-            </p>
-            <p style={{ margin: 0, fontSize: 20, fontWeight: 600, color: 'var(--navy)' }}>
-              Serving our community since 2018.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Patient Journey */}
-      <section className="section-pad">
-        <div className="container">
-          <p className="eyebrow" style={{ marginBottom: 14 }}>A simpler way to begin</p>
-          <h2 style={{ margin: '0 0 36px', fontSize: 48, lineHeight: 1.15 }}>
-            You don’t have to figure it out alone.
-          </h2>
-
-          <div className="grid-3">
-            <div className="card">
-              <p className="eyebrow">01 / Find your care</p>
-              <h3 style={{ margin: 0, fontSize: 26, lineHeight: 1.15 }}>
-                Start with what you need
-              </h3>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: 'var(--slate-muted)', flex: 1 }}>
-                Choose a specialty or doctor. Need help? Call us.
-              </p>
-              <Link to="/doctors" style={{ fontSize: 14, fontWeight: 600, color: 'var(--navy)' }}>
-                Find care ↗
-              </Link>
+            >
+              <img
+                src={home.storyBand.image || '/assets/story-photo.png'}
+                alt={L('Royal Ultrasound & Hospital community care since 2018', 'রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল')}
+                referrerPolicy="no-referrer"
+                style={{
+                  width: '100%',
+                  height: 380,
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
             </div>
-
-            <div className="card">
-              <p className="eyebrow">02 / Request a visit</p>
-              <h3 style={{ margin: 0, fontSize: 24, lineHeight: 1.15 }}>
-                Tell us your preference
-              </h3>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: 'var(--slate-muted)', flex: 1 }}>
-                Choose your care, preferred date and contact details.
-              </p>
-              <Link to="/appointments" style={{ fontSize: 13, fontWeight: 600, color: 'var(--navy)' }}>
-                Request an appointment ↗
-              </Link>
-            </div>
-
-            <div className="card">
-              <p className="eyebrow">03 / We’ll confirm</p>
-              <h3 style={{ margin: 0, fontSize: 26, lineHeight: 1.15 }}>
-                Plan your visit together
-              </h3>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: 'var(--slate-muted)', flex: 1 }}>
-                Wait for our call to confirm your doctor and date.
-              </p>
-              <Link to="/patient-guide" style={{ fontSize: 14, fontWeight: 600, color: 'var(--navy)' }}>
-                Read the patient guide ↗
-              </Link>
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 24/7 Urgent Care Banner */}
-      <section className="dark-band" style={{ padding: '52px 72px' }}>
+      <section className="dark-band section-pad-tight">
+        <div className="dark-band-glow" aria-hidden="true">
+          <div className="dark-band-orb-1" />
+          <div className="dark-band-orb-2" />
+        </div>
         <div
           className="container"
           style={{
+            position: 'relative',
+            zIndex: 1,
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: 40,
+            gap: 36,
             justifyContent: 'space-between',
           }}
         >
-          <span style={{ fontSize: 72, fontWeight: 700, color: 'var(--pink-soft)', lineHeight: 1 }}>
-            24/7
+          <span
+            className="font-display tabular-nums"
+            style={{
+              fontSize: 'clamp(3.25rem, 5vw, 4.5rem)',
+              fontWeight: 800,
+              lineHeight: 1,
+              background: 'linear-gradient(135deg, #7dd3fc 0%, #f5d0e6 100%)',
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+              color: 'transparent',
+            }}
+          >
+            {L(home.urgentBanner.badge, '২৪/৭')}
           </span>
           <div style={{ flex: 1, minWidth: 260 }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: 32, color: 'var(--bg-page)' }}>
-              Here when care can’t wait.
+            <h2 style={{ margin: '0 0 8px', fontSize: 30, color: '#ffffff' }}>
+              {L(home.urgentBanner.title, '২৪/৭ জরুরি চিকিৎসাসেবা ও ফার্মেসি')}
             </h2>
-            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: 'var(--ice-text)' }}>
-              Hospital, emergency care and pharmacy: open 24/7. For urgent symptoms, seek care
-              now—don’t wait for an online request.
+            <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: 'var(--ice-text)' }}>
+              {L(
+                home.urgentBanner.description,
+                'দিনরাত যেকোনো সময় জরুরি বিভাগ, প্রাথমিক চিকিৎসা, অক্সিজেন সাপোর্ট এবং ফার্মেসি সেবা খোলা রয়েছে।'
+              )}
             </p>
           </div>
-          <Link to="/contact" className="btn btn-pink">
-            <span>Contact &amp; directions</span>
-            <span>↗</span>
-          </Link>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+            <a
+              href={`tel:${String(home.urgentBanner.phone || '+8801780800071').replace(/[^+\d]/g, '')}`}
+              className="btn btn-light tabular-nums"
+            >
+              <span>{L(`Call ${home.urgentBanner.phone}`, `কল করুন ${home.urgentBanner.phone}`)}</span>
+            </a>
+            <Link to="/contact" className="btn btn-ghost-dark">
+              <span>{L('Directions', 'অবস্থান দেখুন')}</span>
+              <span className="btn-arrow" aria-hidden="true">↗</span>
+            </Link>
+          </div>
         </div>
       </section>
 
       {/* Health Journal */}
       <section className="section-pad">
         <div className="container">
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              gap: 24,
-              marginBottom: 34,
-            }}
-          >
-            <div>
-              <p className="eyebrow" style={{ marginBottom: 14 }}>The health journal</p>
-              <h2 style={{ margin: 0, fontSize: 48, lineHeight: 1.12 }}>
-                Small steps. A healthier everyday.
-              </h2>
+          <Reveal>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: 20,
+                marginBottom: 24,
+              }}
+            >
+              <div>
+                <div className="eyebrow-row" style={{ marginBottom: 12 }}>
+                  <span className="eyebrow-rule" />
+                  <p className="eyebrow">{L(home.journalHeader.eyebrow, 'ব্লগ ও সংবাদ')}</p>
+                </div>
+                <h2 className="section-heading">
+                  {L(home.journalHeader.title, 'স্বাস্থ্য পরামর্শ ও হাসপাতালের সাম্প্রতিক খবর')}
+                </h2>
+              </div>
+              <Link to="/blog" className="btn btn-secondary">
+                <span>{L('Visit Blog & News', 'সব ব্লগ ও সংবাদ দেখুন')}</span>
+                <span className="btn-arrow" aria-hidden="true">↗</span>
+              </Link>
             </div>
-            <Link to="/journal" className="btn btn-outline">
-              <span>Visit the journal</span>
-              <span>↗</span>
-            </Link>
-          </div>
+          </Reveal>
 
           <div className="grid-3">
-            {articles.map((article) => (
-              <Link
-                key={article.slug}
-                to={`/journal/${article.slug}`}
-                style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
-              >
-                <div>
-                  <img
-                    src={article.image}
-                    alt={article.title}
-                    style={{
-                      width: '100%',
-                      height: 245,
-                      objectFit: 'cover',
-                      borderRadius: 6,
-                      display: 'block',
-                    }}
-                  />
-                  <p style={{ margin: '8px 0 0', fontSize: 10, color: 'var(--slate-muted)' }}>
-                    Illustrative care imagery
-                  </p>
-                </div>
-                <p className="eyebrow">
-                  {article.category} · {article.date}
-                </p>
-                <h3 style={{ margin: 0, fontSize: 24, lineHeight: 1.2, color: 'var(--navy-deep)' }}>
-                  {article.title}
-                </h3>
-                <span style={{ fontSize: 13, color: 'var(--navy)' }}>Read story ↗</span>
-              </Link>
+            {articles.slice(0, 3).map((article, idx) => (
+              <Reveal key={article.slug} delay={idx * 80}>
+                <Link to={`/blog/${article.slug}`} className="journal-card" style={{ height: '100%' }}>
+                  <div className="journal-img-wrap">
+                    <img
+                      src={article.image}
+                      alt={article.title}
+                      referrerPolicy="no-referrer"
+                    />
+                  </div>
+                  <div className="journal-card-body">
+                    <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: 'var(--cerulean)' }}>
+                      {localizeBlogCategory(article.category, lang)} · {article.date}
+                    </p>
+                    <h3 style={{ margin: 0, fontSize: 21, lineHeight: 1.28, color: 'var(--navy-deep)', flex: 1 }}>
+                      {article.title}
+                    </h3>
+                    <span className="text-action-link" style={{ fontSize: 14, color: 'var(--berry)' }}>
+                      <span>{L('Read story', 'বিস্তারিত পড়ুন')}</span>
+                      <span aria-hidden="true">↗</span>
+                    </span>
+                  </div>
+                </Link>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Location & Taherpur Map */}
-      <section className="section-pad" style={{ backgroundColor: 'var(--bg-ice)' }}>
-        <div
-          className="container"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 56,
-            alignItems: 'center',
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <p className="eyebrow">Your neighbourhood hospital</p>
-            <h2 style={{ margin: 0, fontSize: 48, lineHeight: 1.12 }}>Find us in Taherpur.</h2>
-            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: 'var(--slate-muted)' }}>
-              South of Khandakar Mosque, beside the nursery, Taherpur Municipality, Bagmara,
-              Rajshahi, Bangladesh.
-            </p>
-            <p style={{ margin: 0, fontSize: 15, color: 'var(--navy)' }}>
-              Hospital open 24 hours · Appointments +880 1780-800071
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
-              <Link to="/appointments" className="btn btn-primary">
-                <span>Plan your visit</span>
-                <span>↗</span>
-              </Link>
-              <Link to="/contact" className="btn btn-outline">
-                <span>Get directions</span>
-                <span>↗</span>
-              </Link>
-            </div>
-          </div>
-
-          <div
-            style={{
-              position: 'relative',
-              height: 390,
-              borderRadius: 8,
-              overflow: 'hidden',
-              border: '1px solid var(--border-blue)',
-              padding: 16,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-            }}
-          >
-            <img
-              src="/assets/taherpur-map.png"
-              alt="Taherpur area map"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-              }}
-            />
-            <div
-              style={{
-                position: 'relative',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 12,
-              }}
-            >
-              <div>
-                <p className="eyebrow" style={{ fontSize: 11 }}>
-                  Area map · call to confirm the entrance
-                </p>
-                <strong style={{ fontSize: 24, color: 'var(--navy)' }}>Taherpur area</strong>
-              </div>
-              <Link
-                to="/contact"
-                style={{
-                  background: '#ffffff',
-                  border: '1px solid var(--border-blue)',
-                  borderRadius: 999,
-                  padding: '8px 14px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  color: 'var(--slate-muted)',
-                }}
-              >
-                <img src="/assets/icons/search.svg" alt="" style={{ width: 15, height: 15 }} />
-                <span>Directions</span>
-              </Link>
-            </div>
-
-            <div
-              style={{
-                position: 'relative',
-                background: '#ffffff',
-                borderRadius: 16,
-                padding: 16,
-              }}
-            >
-              <p className="eyebrow" style={{ marginBottom: 6 }}>Hospital address</p>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: 'var(--navy)' }}>
-                Royal Ultrasound &amp; Hospital, south of Khandakar Mosque, beside the nursery,
-                Taherpur Municipality, Bagmara, Rajshahi.
-              </p>
-            </div>
-          </div>
+      {/* Upgraded Hospital Location Split Card (Interactive Leaflet Map + Brand Info Pane) */}
+      <section className="tint-band section-pad" id="location">
+        <div className="container">
+          <Reveal>
+            <HospitalLocationCard />
+          </Reveal>
         </div>
       </section>
     </div>

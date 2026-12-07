@@ -1,9 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import {
+  WEEK_DAYS,
+  DAY_FULL_NAMES,
+  normalizeChamberDays,
+  getDoctorInitials,
+} from '../utils/doctorSchedule.js';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import {
+  formatChamberSummaryLocalized,
+  localizeDay,
+  localizeSpecialtyName,
+} from '../utils/i18n.js';
 
 export default function DoctorProfilePage() {
   const { slug } = useParams();
+  const { lang, L } = useLanguage();
   const [doctor, setDoctor] = useState(null);
   const [error, setError] = useState('');
 
@@ -18,9 +31,9 @@ export default function DoctorProfilePage() {
     return (
       <section className="section-pad">
         <div className="container card">
-          <h2>Doctor not found</h2>
+          <h2>{L('Doctor not found', 'ডাক্তারের তথ্য পাওয়া যায়নি')}</h2>
           <Link to="/doctors" className="btn btn-outline" style={{ width: 'fit-content' }}>
-            Back to Find a Doctor
+            {L('Back to Find a Doctor', 'ডাক্তার খুঁজুন পেজে ফিরে যান')}
           </Link>
         </div>
       </section>
@@ -30,69 +43,105 @@ export default function DoctorProfilePage() {
   if (!doctor) {
     return (
       <section className="section-pad">
-        <div className="container">Loading doctor profile...</div>
+        <div className="container">{L('Loading doctor profile...', 'ডাক্তারের প্রোফাইল লোড হচ্ছে...')}</div>
       </section>
     );
   }
 
+  const activeDays = normalizeChamberDays(doctor.chamberDays);
+  const activeSet = new Set(activeDays);
+  const chamberSummary = formatChamberSummaryLocalized(activeDays, lang);
+  const initials = getDoctorInitials(doctor.name);
+
   return (
-    <section className="section-pad">
-      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
-        <Link to="/doctors" style={{ fontSize: 14, color: 'var(--slate-muted)' }}>
-          ← Back to all doctors
+    <section className="section-pad-tight">
+      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+        <Link to="/doctors" className="text-action-link" style={{ fontSize: 14.5, color: 'var(--slate-muted)', width: 'fit-content' }}>
+          {L('← Back to all doctors', '← সব ডাক্তারের তালিকায় ফিরুন')}
         </Link>
 
         <div
           className="card"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-            gap: 36,
-            padding: 40,
+            gridTemplateColumns: 'minmax(180px, 220px) minmax(0, 1fr)',
+            gap: 32,
+            padding: 28,
+            alignItems: 'start',
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <div className="doctor-portrait" style={{ width: 180, height: 220 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="doctor-portrait" style={{ width: 188, height: 226 }}>
               {doctor.portrait ? (
-                <img src={doctor.portrait} alt={doctor.name} />
+                <img src={doctor.portrait} alt={doctor.name} referrerPolicy="no-referrer" />
               ) : (
-                <div style={{ fontWeight: 700, color: 'var(--navy)', textAlign: 'center' }}>
-                  Photo pending
+                <div className="doctor-monogram" aria-hidden="true">
+                  <span className="doctor-monogram-initials" style={{ fontSize: 32 }}>{initials}</span>
+                  <span className="doctor-monogram-tag">{L('Royal Specialist', 'বিশেষজ্ঞ চিকিৎসক')}</span>
                 </div>
               )}
             </div>
-            <p className="eyebrow">{doctor.role}</p>
+            <p className="eyebrow">{L(doctor.role, 'বিশেষজ্ঞ চিকিৎসক')}</p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <h1 style={{ margin: 0, fontSize: 38, lineHeight: 1.15 }}>{doctor.name}</h1>
-            <p style={{ margin: 0, fontSize: 18, color: 'var(--berry)', fontWeight: 600 }}>
-              {doctor.specialty}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <h1 style={{ margin: 0, fontSize: 'clamp(1.75rem, 2.8vw, 2.35rem)', lineHeight: 1.16 }}>
+              {doctor.name}
+            </h1>
+            <p style={{ margin: 0, fontSize: 17.5, color: 'var(--berry)', fontWeight: 600 }}>
+              {localizeSpecialtyName(doctor.specialty, lang)}
             </p>
             <p style={{ margin: 0, fontSize: 15, color: 'var(--navy)' }}>
-              <strong>Qualifications:</strong> {doctor.qualifications}
+              <strong>{L('Qualifications:', 'ডিগ্রি ও যোগ্যতা:')}</strong> {doctor.qualifications}
             </p>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: 'var(--slate-muted)' }}>
+            <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.65, color: 'var(--slate-muted)' }}>
               {doctor.bio}
             </p>
 
-            <div className="notice-box" style={{ marginTop: 8 }}>
-              <strong style={{ fontSize: 14, color: 'var(--navy)' }}>Consultation schedule</strong>
-              <p style={{ margin: 0, fontSize: 14, color: 'var(--slate-muted)' }}>
-                {doctor.schedule}
+            <div className="doctor-chamber-box" style={{ maxWidth: 480, marginTop: 4 }}>
+              <div className="doctor-chamber-head">
+                <span className="doctor-chamber-label">
+                  <span>
+                    {L("Doctor's Chamber Time", 'ডাক্তারের চেম্বারের সময়')}: {chamberSummary}
+                  </span>
+                </span>
+                {doctor.chamberHours && (
+                  <span className="doctor-chamber-hours tabular-nums">{doctor.chamberHours}</span>
+                )}
+              </div>
+              <div className="doctor-week-grid" role="list" aria-label={L('Weekly chamber schedule', 'সাপ্তাহিক চেম্বারের সময়সূচি')}>
+                {WEEK_DAYS.map((day) => {
+                  const isOpen = activeSet.has(day);
+                  return (
+                    <span
+                      key={day}
+                      role="listitem"
+                      aria-label={`${DAY_FULL_NAMES[day]}: ${isOpen ? L('Available', 'অ্যাভেলেবেল') : L('No chamber', 'চেম্বার বন্ধ')}`}
+                      className={`doctor-day-cell ${isOpen ? 'is-open' : 'is-off'}`}
+                    >
+                      {localizeDay(day, lang)}
+                    </span>
+                  );
+                })}
+              </div>
+              <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--slate-muted)' }}>
+                {L(
+                  'Call +880 1780-800071 to confirm serial time before travel.',
+                  'রওনা দেওয়ার আগে সিরিয়াল ও চেম্বারের সময় নিশ্চিত করতে +880 1780-800071 নম্বরে কল করুন।'
+                )}
               </p>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
               <Link
                 to={`/appointments?doctor=${encodeURIComponent(doctor.slug)}`}
                 className="btn btn-primary"
               >
-                <span>Request an appointment</span>
-                <span>↗</span>
+                <span>{L('Book an Appointment', 'অ্যাপয়েন্টমেন্ট নিন')}</span>
+                <span className="btn-arrow" aria-hidden="true">↗</span>
               </Link>
-              <a href="tel:+8801780800071" className="btn btn-outline">
-                <span>Call +880 1780-800071</span>
+              <a href="tel:+8801780800071" className="btn btn-outline tabular-nums">
+                <span>{L('Call +880 1780-800071', 'কল করুন +880 1780-800071')}</span>
               </a>
             </div>
           </div>

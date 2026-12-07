@@ -4,3 +4,6 @@ build
 .env
 .DS_Store
 server/store/db.json
+server/db/*.sqlite
+server/db/*.sqlite-wal
+server/db/*.sqlite-shm

@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import HospitalLocationCard from '../components/HospitalLocationCard.jsx';
+import Reveal from '../components/Reveal.jsx';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { useSiteContent } from '../context/SiteContentContext.jsx';
 
 export default function ContactPage() {
+  const { L } = useLanguage();
+  const { content } = useSiteContent();
+  const contact = content.contactPage;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [topic, setTopic] = useState('General inquiry');
@@ -25,124 +32,160 @@ export default function ContactPage() {
 
   return (
     <div>
-      <section className="section-pad" style={{ paddingBottom: 48 }}>
-        <div className="container">
-          <p className="eyebrow" style={{ marginBottom: 14 }}>Contact &amp; Visit</p>
-          <h1 style={{ margin: '0 0 18px', fontSize: 50, lineHeight: 1.15 }}>
-            Find us in Taherpur.
+      <section className="page-hero">
+        <div className="ambient-mesh" aria-hidden="true">
+          <div className="ambient-orb ambient-orb-1" />
+          <div className="ambient-orb ambient-orb-2" />
+        </div>
+        <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+          <div className="eyebrow-row">
+            <span className="eyebrow-rule" />
+            <p className="eyebrow">{L(contact.heroEyebrow, 'যোগাযোগ ও অবস্থান')}</p>
+          </div>
+          <h1 className="page-hero-title">
+            {L(contact.heroTitle, 'অ্যাপয়েন্টমেন্ট, জরুরি বিভাগ বা যেকোনো তথ্যের জন্য যোগাযোগ করুন।')}
           </h1>
-          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.7, color: 'var(--slate-muted)', maxWidth: 680 }}>
-            South of Khandakar Mosque, beside the nursery, Taherpur Municipality, Bagmara,
-            Rajshahi, Bangladesh.
+          <p className="section-lead" style={{ maxWidth: 680 }}>
+            {L(
+              contact.heroDescription,
+              'ডাক্তারের চেম্বারের সময়, রোগ নির্ণয় সেবা, রিপোর্ট বা জরুরি চিকিৎসাসেবা জানতে সরাসরি ফোন করুন অথবা বার্তা পাঠান।'
+            )}
           </p>
         </div>
       </section>
 
-      <section className="section-pad" style={{ backgroundColor: 'var(--bg-ice)' }}>
+      {/* Interactive Hospital Location Card */}
+      <section className="section-pad-tight" style={{ paddingBottom: 0 }}>
+        <div className="container">
+          <Reveal>
+            <HospitalLocationCard />
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="tint-band section-pad">
         <div
           className="container"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 40,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gap: 28,
           }}
         >
-          <div className="card" style={{ padding: 36, gap: 18 }}>
-            <h2 style={{ margin: 0, fontSize: 28 }}>Direct phone &amp; hours</h2>
-            <div>
-              <p className="eyebrow">Appointments</p>
-              <p style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 600 }}>+880 1780-800071</p>
-            </div>
-            <div>
-              <p className="eyebrow">Information desk</p>
-              <p style={{ margin: '4px 0 0', fontSize: 18, fontWeight: 600 }}>+880 1314-200607</p>
-            </div>
-            <div>
-              <p className="eyebrow">Email</p>
-              <p style={{ margin: '4px 0 0', fontSize: 16 }}>admin@royalcarebd.com</p>
-            </div>
-            <div>
-              <p className="eyebrow">Hours</p>
-              <p style={{ margin: '4px 0 0', fontSize: 16, color: 'var(--berry)', fontWeight: 600 }}>
-                Open 24 hours (Hospital, Emergency &amp; Pharmacy)
-              </p>
-            </div>
-            <img
-              src="/assets/taherpur-map.png"
-              alt="Taherpur area map"
-              style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 8 }}
-            />
-          </div>
-
-          <form className="card" style={{ padding: 36, gap: 18 }} onSubmit={handleSubmit}>
-            <h2 style={{ margin: 0, fontSize: 28 }}>Send an inquiry</h2>
-
-            {submitted ? (
-              <div className="notice-box">
-                <strong style={{ color: 'var(--navy)' }}>
-                  Inquiry received ({submitted.reference})
-                </strong>
-                <p style={{ margin: 0, fontSize: 14, color: 'var(--slate-muted)' }}>
-                  Thank you, {submitted.name}. Our team will get back to you on {submitted.phone}.
+          <Reveal direction="left">
+            <div className="card" style={{ padding: 26, gap: 16, height: '100%' }}>
+              <h2 style={{ margin: 0, fontSize: 28, color: 'var(--navy-deep)' }}>
+                {L(contact.phoneCardTitle, 'সরাসরি যোগাযোগ ও হটলাইন')}
+              </h2>
+              <div>
+                <p className="eyebrow">{L('Appointments', 'অ্যাপয়েন্টমেন্ট')}</p>
+                <a
+                  href={`tel:${String(contact.phoneAppointments || '+8801780800071').replace(/[^+\d]/g, '')}`}
+                  className="tabular-nums"
+                  style={{ display: 'inline-block', margin: '4px 0 0', fontSize: 20, fontWeight: 700, color: 'var(--navy-deep)' }}
+                >
+                  {contact.phoneAppointments}
+                </a>
+              </div>
+              <div>
+                <p className="eyebrow">{L('Information desk', 'তথ্য ডেস্ক')}</p>
+                <a
+                  href={`tel:${String(contact.phoneInfo || '+8801314200607').replace(/[^+\d]/g, '')}`}
+                  className="tabular-nums"
+                  style={{ display: 'inline-block', margin: '4px 0 0', fontSize: 20, fontWeight: 700, color: 'var(--navy-deep)' }}
+                >
+                  {contact.phoneInfo}
+                </a>
+              </div>
+              <div>
+                <p className="eyebrow">{L('Email', 'ইমেইল')}</p>
+                <p style={{ margin: '4px 0 0', fontSize: 16.5, color: 'var(--navy)' }}>{contact.email}</p>
+              </div>
+              <div>
+                <p className="eyebrow">{L('Hours', 'সেবার সময়')}</p>
+                <p style={{ margin: '4px 0 0', fontSize: 16.5, color: 'var(--berry)', fontWeight: 600 }}>
+                  {L(contact.hoursText, '২৪ ঘণ্টা খোলা · সপ্তাহে ৭ দিন (জরুরি বিভাগ ও ফার্মেসি)')}
                 </p>
               </div>
-            ) : (
-              <>
-                <div className="finder-field">
-                  <label htmlFor="inq-name">Your name *</label>
-                  <input
-                    id="inq-name"
-                    type="text"
-                    className="input-control"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
+            </div>
+          </Reveal>
+
+          <Reveal direction="right" delay={100}>
+            <form className="card" style={{ padding: 26, gap: 16, height: '100%' }} onSubmit={handleSubmit}>
+              <h2 style={{ margin: 0, fontSize: 28, color: 'var(--navy-deep)' }}>
+                {L(contact.formCardTitle, 'আমাদের বার্তা পাঠান')}
+              </h2>
+
+              {submitted ? (
+                <div className="notice-box">
+                  <strong style={{ color: 'var(--navy-deep)', fontSize: 16 }}>
+                    {L(`Inquiry received (${submitted.reference})`, `আপনার বার্তা গৃহীত হয়েছে (${submitted.reference})`)}
+                  </strong>
+                  <p style={{ margin: 0, fontSize: 15, color: 'var(--slate-muted)' }}>
+                    {L(
+                      `Thank you, ${submitted.name}. Our team will get back to you on ${submitted.phone}.`,
+                      `ধন্যবাদ, ${submitted.name}। আমাদের টিম শীঘ্রই ${submitted.phone} নম্বরে যোগাযোগ করবে।`
+                    )}
+                  </p>
                 </div>
-                <div className="finder-field">
-                  <label htmlFor="inq-phone">Mobile number *</label>
-                  <input
-                    id="inq-phone"
-                    type="tel"
-                    className="input-control"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="finder-field">
-                  <label htmlFor="inq-topic">Topic</label>
-                  <select
-                    id="inq-topic"
-                    className="select-control"
-                    value={topic}
-                    onChange={(e) => setTopic(e.target.value)}
-                  >
-                    <option value="General inquiry">General inquiry</option>
-                    <option value="Doctor schedule">Doctor schedule</option>
-                    <option value="Diagnostics & Ultrasound">Diagnostics &amp; Ultrasound</option>
-                    <option value="Feedback">Feedback</option>
-                  </select>
-                </div>
-                <div className="finder-field">
-                  <label htmlFor="inq-msg">Message *</label>
-                  <textarea
-                    id="inq-msg"
-                    rows={4}
-                    className="textarea-control"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    required
-                  />
-                </div>
-                {error && <p style={{ margin: 0, color: '#b42318', fontSize: 14 }}>{error}</p>}
-                <button type="submit" className="btn btn-primary" style={{ width: 'fit-content' }}>
-                  <span>Send inquiry</span>
-                  <span>↗</span>
-                </button>
-              </>
-            )}
-          </form>
+              ) : (
+                <>
+                  <div className="finder-field">
+                    <label htmlFor="inq-name">{L('Your name *', 'আপনার নাম *')}</label>
+                    <input
+                      id="inq-name"
+                      type="text"
+                      className="input-control"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="finder-field">
+                    <label htmlFor="inq-phone">{L('Mobile number *', 'মোবাইল নম্বর *')}</label>
+                    <input
+                      id="inq-phone"
+                      type="tel"
+                      className="input-control"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="finder-field">
+                    <label htmlFor="inq-topic">{L('Topic', 'বিষয়')}</label>
+                    <select
+                      id="inq-topic"
+                      className="select-control"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                    >
+                      <option value="General inquiry">{L('General inquiry', 'সাধারণ তথ্য')}</option>
+                      <option value="Doctor schedule">{L("Doctor's Chamber Time", 'ডাক্তারের চেম্বারের সময়')}</option>
+                      <option value="Diagnostics & Ultrasound">{L('Diagnostic Services & Ultrasound', 'রোগ নির্ণয় সেবা ও আল্ট্রাসাউন্ড')}</option>
+                      <option value="Feedback">{L('Feedback', 'মতামত')}</option>
+                    </select>
+                  </div>
+                  <div className="finder-field">
+                    <label htmlFor="inq-msg">{L('Message *', 'আপনার বার্তা *')}</label>
+                    <textarea
+                      id="inq-msg"
+                      rows={4}
+                      className="textarea-control"
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      required
+                    />
+                  </div>
+                  {error && <p style={{ margin: 0, color: '#b42318', fontSize: 14.5 }}>{error}</p>}
+                  <button type="submit" className="btn btn-primary" style={{ width: 'fit-content' }}>
+                    <span>{L('Send inquiry', 'বার্তা পাঠান')}</span>
+                    <span className="btn-arrow" aria-hidden="true">↗</span>
+                  </button>
+                </>
+              )}
+            </form>
+          </Reveal>
         </div>
       </section>
     </div>

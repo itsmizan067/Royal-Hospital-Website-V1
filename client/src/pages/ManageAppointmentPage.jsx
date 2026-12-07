@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { localizeAppointmentStatus } from '../utils/i18n.js';
 
 export default function ManageAppointmentPage() {
+  const { lang, L } = useLanguage();
   const [searchParams] = useSearchParams();
   const [reference, setReference] = useState(searchParams.get('ref') || '');
   const [appointment, setAppointment] = useState(null);
@@ -45,8 +48,14 @@ export default function ManageAppointmentPage() {
       setAppointment(updated);
       setMessage(
         action === 'cancel'
-          ? 'Cancellation request received. Our team will update your booking.'
-          : 'Change request received. Our team will call to confirm your new time.'
+          ? L(
+              'Cancellation request received. Our team will update your booking.',
+              'অ্যাপয়েন্টমেন্ট বাতিলের অনুরোধটি গৃহীত হয়েছে। আমাদের টিম আপনার বুকিং আপডেট করবে।'
+            )
+          : L(
+              'Change request received. Our team will call to confirm your new time.',
+              'সময় পরিবর্তনের অনুরোধটি গৃহীত হয়েছে। আমাদের টিম কল করে নতুন সময় কনফার্ম করবে।'
+            )
       );
     } catch (err) {
       setError(err.message);
@@ -57,12 +66,17 @@ export default function ManageAppointmentPage() {
     <section className="section-pad">
       <div className="container" style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 28 }}>
         <div>
-          <p className="eyebrow" style={{ marginBottom: 12 }}>Manage appointment request</p>
+          <p className="eyebrow" style={{ marginBottom: 12 }}>
+            {L('View Appointment History', 'অ্যাপয়েন্টমেন্টের হিস্টোরি দেখুন')}
+          </p>
           <h1 style={{ margin: '0 0 12px', fontSize: 44, lineHeight: 1.15 }}>
-            Review, change, or cancel a request.
+            {L('Review, change, or cancel a request.', 'অ্যাপয়েন্টমেন্ট দেখুন, পরিবর্তন বা বাতিল করুন।')}
           </h1>
           <p style={{ margin: 0, fontSize: 16, color: 'var(--slate-muted)' }}>
-            Enter your appointment reference number (e.g. RYL-2026-1234) or call +880 1780-800071.
+            {L(
+              'Enter your appointment reference number (e.g. RYL-2026-1234) or call +880 1780-800071.',
+              'আপনার অ্যাপয়েন্টমেন্ট রেফারেন্স নম্বর লিখুন (যেমন: RYL-2026-1234) অথবা +880 1780-800071 নম্বরে কল করুন।'
+            )}
           </p>
         </div>
 
@@ -75,7 +89,7 @@ export default function ManageAppointmentPage() {
           }}
         >
           <div className="finder-field">
-            <label htmlFor="ref-input">Reference number</label>
+            <label htmlFor="ref-input">{L('Reference number', 'রেফারেন্স নম্বর')}</label>
             <input
               id="ref-input"
               type="text"
@@ -86,7 +100,7 @@ export default function ManageAppointmentPage() {
             />
           </div>
           <button type="submit" className="btn btn-primary" style={{ minHeight: 49 }}>
-            <span>Find request</span>
+            <span>{L('Find request', 'অ্যাপয়েন্টমেন্ট খুঁজুন')}</span>
             <span>↗</span>
           </button>
         </form>
@@ -99,27 +113,38 @@ export default function ManageAppointmentPage() {
         )}
 
         {appointment && (
-          <div className="card" style={{ padding: 36, gap: 20 }}>
+          <div className="card" style={{ padding: 26, gap: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <p className="eyebrow">Reference · {appointment.reference}</p>
+                <p className="eyebrow">
+                  {L('Reference', 'রেফারেন্স')} · {appointment.reference}
+                </p>
                 <h2 style={{ margin: '6px 0 0', fontSize: 26 }}>
                   {appointment.doctorName || appointment.specialty}
                 </h2>
               </div>
               <span className="chip active" style={{ height: 'fit-content' }}>
-                {appointment.status}
+                {localizeAppointmentStatus(appointment.status, lang)}
               </span>
             </div>
 
             <div className="notice-box">
-              <div><strong>Patient:</strong> {appointment.patientName} ({appointment.patientPhone})</div>
-              <div><strong>Preferred date:</strong> {appointment.preferredDate} · {appointment.preferredTime}</div>
+              <div>
+                <strong>{L('Patient:', 'রোগী:')}</strong> {appointment.patientName} ({appointment.patientPhone})
+              </div>
+              <div>
+                <strong>{L('Preferred date:', 'পছন্দের তারিখ ও সময়:')}</strong> {appointment.preferredDate} ·{' '}
+                {appointment.preferredTime === 'Morning'
+                  ? L('Morning', 'সকাল')
+                  : appointment.preferredTime === 'Afternoon'
+                    ? L('Afternoon', 'বিকাল')
+                    : L('No preference', 'যেকোনো সময়')}
+              </div>
             </div>
 
             <div className="grid-2" style={{ gap: 20 }}>
               <div className="finder-field">
-                <label htmlFor="new-date">New preferred date</label>
+                <label htmlFor="new-date">{L('New preferred date', 'নতুন পছন্দের তারিখ')}</label>
                 <input
                   id="new-date"
                   type="date"
@@ -129,22 +154,22 @@ export default function ManageAppointmentPage() {
                 />
               </div>
               <div className="finder-field">
-                <label htmlFor="new-time">New preferred time</label>
+                <label htmlFor="new-time">{L('New preferred time', 'নতুন পছন্দের সময়')}</label>
                 <select
                   id="new-time"
                   className="select-control"
                   value={newTime}
                   onChange={(e) => setNewTime(e.target.value)}
                 >
-                  <option value="Morning">Morning</option>
-                  <option value="Afternoon">Afternoon</option>
-                  <option value="No preference">No preference</option>
+                  <option value="Morning">{L('Morning', 'সকাল')}</option>
+                  <option value="Afternoon">{L('Afternoon', 'বিকাল')}</option>
+                  <option value="No preference">{L('No preference', 'যেকোনো সময়')}</option>
                 </select>
               </div>
             </div>
 
             <div className="finder-field">
-              <label htmlFor="reason">Reason for change or cancellation (optional)</label>
+              <label htmlFor="reason">{L('Reason for change or cancellation (optional)', 'পরিবর্তন বা বাতিলের কারণ (ঐচ্ছিক)')}</label>
               <input
                 id="reason"
                 type="text"
@@ -156,10 +181,10 @@ export default function ManageAppointmentPage() {
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
               <button type="button" className="btn btn-primary" onClick={() => handleAction('change')}>
-                <span>Request date/time change</span>
+                <span>{L('Request date/time change', 'তারিখ/সময় পরিবর্তনের অনুরোধ')}</span>
               </button>
               <button type="button" className="btn btn-outline" onClick={() => handleAction('cancel')}>
-                <span>Request cancellation</span>
+                <span>{L('Request cancellation', 'বাতিলের অনুরোধ')}</span>
               </button>
             </div>
           </div>

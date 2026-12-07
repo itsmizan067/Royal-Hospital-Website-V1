@@ -1,75 +1,97 @@
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../context/LanguageContext.jsx';
+import { useSiteContent } from '../context/SiteContentContext.jsx';
+import RoyalLogo from './RoyalLogo.jsx';
 
 export default function Footer() {
+  const { L } = useLanguage();
+  const { content } = useSiteContent();
+  const footer = content.footer;
+  const contact = content.contactPage;
+
   return (
     <footer className="site-footer">
-      <div className="container">
+      <div className="footer-watermark" aria-hidden="true">
+        <img
+          src="/assets/royal-logo.png"
+          alt=""
+          className="footer-watermark-img"
+          referrerPolicy="no-referrer"
+        />
+      </div>
+      <div className="container footer-inner">
         <div className="footer-grid">
           <div className="footer-col">
-            <img
-              src="/assets/royal-logo.png"
-              alt="Royal Ultrasound & Hospital"
-              style={{ width: 172, height: 'auto', objectFit: 'contain' }}
-            />
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: 'var(--slate-muted)' }}>
-              Royal Ultrasound &amp; Hospital · Since 2018.
+            <div className="footer-logo-surface">
+              <RoyalLogo height={44} interactive={false} />
+            </div>
+            <p className="footer-about-copy">
+              {L(
+                footer.description,
+                'তাহেরপুর ও বাগমারার মানুষের জন্য বিশেষজ্ঞ চিকিৎসক, আধুনিক রোগ নির্ণয় সেবা, ৪ডি আল্ট্রাসাউন্ড, Laboratory এবং ২৪/৭ জরুরি বিভাগ ও ফার্মেসি সেবা।'
+              )}
             </p>
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: 'var(--slate-muted)' }}>
-              South of Khandakar Mosque, beside the nursery, Taherpur Municipality, Bagmara,
-              Rajshahi, Bangladesh.
+            <p className="footer-address-copy">
+              {L(
+                footer.address,
+                'খন্দকার মসজিদের দক্ষিণে, নার্সারির পাশে, তাহেরপুর পৌরসভা, বাগমারা, রাজশাহী।'
+              )}
             </p>
-            <p
-              className="font-bangla"
-              style={{ margin: 0, fontSize: 17, color: 'var(--berry)' }}
-            >
-              আপনার সুস্থতায়, আপনার পাশে।
-            </p>
+            <p className="font-bangla footer-motto">{footer.taglineBn}</p>
           </div>
 
           <div className="footer-col">
-            <h4>Find your care</h4>
-            <Link to="/doctors">Find a Doctor</Link>
-            <Link to="/services">Care &amp; Services</Link>
-            <Link to="/services/pathology">Pathology</Link>
-            <Link to="/services/ultrasound-imaging">Ultrasound &amp; Imaging</Link>
-            <Link to="/services/pharmacy">Pharmacy</Link>
-            <Link to="/services/health-check-ups">Health Check-ups</Link>
+            <h4>{L('Find your care', 'আমাদের ডিপার্টমেন্ট ও সেবা')}</h4>
+            <Link to="/doctors">{L('Find a Doctor', 'ডাক্তার খুঁজুন')}</Link>
+            <Link to="/services">{L('Care & Services', 'আমাদের সেবাগুলো সম্পর্কে জানুন')}</Link>
+            <Link to="/services/pathology">{L('Pathology & Laboratory', 'প্যাথলজি ও Laboratory')}</Link>
+            <Link to="/services/ultrasound-imaging">{L('Ultrasound & Imaging', 'রোগ নির্ণয় সেবা ও ৪ডি আল্ট্রাসাউন্ড')}</Link>
+            <Link to="/services/pharmacy">{L('Pharmacy', 'ফার্মেসি')}</Link>
+            <Link to="/services/health-check-ups">{L('Health Check-ups', 'স্বাস্থ্য পরীক্ষা')}</Link>
           </div>
 
           <div className="footer-col">
-            <h4>Your visit</h4>
-            <Link to="/appointments">Book an Appointment</Link>
-            <Link to="/appointments/manage">Manage appointment request</Link>
-            <Link to="/patient-guide">Patient Guide</Link>
-            <Link to="/contact">Contact &amp; Visit</Link>
-            <Link to="/patient-guide#privacy">Privacy &amp; booking consent</Link>
+            <h4>{L('Your visit', 'রোগী সেবা ও অ্যাপয়েন্টমেন্ট')}</h4>
+            <Link to="/appointments">{L('Book an Appointment', 'অ্যাপয়েন্টমেন্ট নিন')}</Link>
+            <Link to="/appointments/manage">{L('View Appointment History', 'অ্যাপয়েন্টমেন্টের হিস্টোরি দেখুন')}</Link>
+            <Link to="/patient-guide">{L('Patient Guide', 'রোগীর নির্দেশিকা')}</Link>
+            <Link to="/contact">{L('Contact & Visit', 'যোগাযোগ ও অবস্থান')}</Link>
+            <Link to="/patient-guide#privacy">{L('Privacy & booking consent', 'গোপনীয়তা ও বুকিং নীতিমালা')}</Link>
           </div>
 
           <div className="footer-col">
-            <h4>Discover Royal</h4>
-            <Link to="/about">About Royal</Link>
-            <Link to="/about#leadership">Our story &amp; leadership</Link>
-            <Link to="/gallery">Gallery</Link>
-            <Link to="/journal">Health Journal</Link>
+            <h4>{L('Discover Royal', 'রয়্যাল হাসপাতাল সম্পর্কে')}</h4>
+            <Link to="/about">{L('About Royal', 'আমাদের সম্পর্কে')}</Link>
+            <Link to="/about#leadership">{L('Our story & leadership', 'আমাদের পথচলা ও নেতৃত্ব')}</Link>
+            <Link to="/gallery">{L('Gallery', 'গ্যালারি')}</Link>
+            <Link to="/blog">{L('Blog & News', 'ব্লগ ও সংবাদ')}</Link>
             <a href="https://facebook.com" target="_blank" rel="noreferrer">
-              Facebook ↗
-            </a>
-            <a href="https://youtube.com" target="_blank" rel="noreferrer">
-              YouTube ↗
+              {L('Facebook ↗', 'ফেসবুক পেজ ↗')}
             </a>
           </div>
         </div>
 
         <div className="footer-contact-strip">
-          <span>Appointments +880 1780-800071</span>
-          <span>Information +880 1314-200607</span>
-          <span>admin@royalcarebd.com</span>
-          <span style={{ color: 'var(--berry)', fontWeight: 600 }}>Open 24 hours</span>
+          <span className="tabular-nums">
+            {L('Appointments:', 'অ্যাপয়েন্টমেন্ট:')} {contact.phoneAppointments}
+          </span>
+          <span className="tabular-nums">
+            {L('Information:', 'তথ্য ডেস্ক:')} {contact.phoneInfo}
+          </span>
+          <span>{contact.email}</span>
+          <span style={{ color: '#7dd3fc', fontWeight: 600 }}>
+            {L('Open 24 Hours · 7 Days', '২৪ ঘণ্টা খোলা · সপ্তাহে ৭ দিন')}
+          </span>
         </div>
 
         <div className="footer-legal">
-          <span>© 2026 Royal Ultrasound &amp; Hospital</span>
-          <span>Taherpur · Bagmara · Rajshahi · Bangladesh</span>
+          <span>
+            {L(
+              footer.copyright,
+              '© ২০২৬ রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল। সর্বস্বত্ব সংরক্ষিত।'
+            )}
+          </span>
+          <span>{L('Taherpur · Bagmara · Rajshahi · Bangladesh', 'তাহেরপুর · বাগমারা · রাজশাহী · বাংলাদেশ')}</span>
         </div>
       </div>
     </footer>

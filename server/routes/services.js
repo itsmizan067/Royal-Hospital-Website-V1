@@ -1,24 +1,34 @@
 import { Router } from 'express';
-import { DIAGNOSTIC_SERVICES, SPECIALTIES } from '../data/seed.js';
+import { readDb } from '../store/jsonStore.js';
 
 const router = Router();
 
-router.get('/', (req, res) => {
-  res.json({
-    specialties: SPECIALTIES,
-    services: DIAGNOSTIC_SERVICES,
-  });
+router.get('/', async (_req, res) => {
+  try {
+    const db = await readDb();
+    res.json({
+      specialties: db.specialties,
+      services: db.services,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to load services' });
+  }
 });
 
-router.get('/:slug', (req, res) => {
-  const item =
-    SPECIALTIES.find((s) => s.slug === req.params.slug) ||
-    DIAGNOSTIC_SERVICES.find((s) => s.slug === req.params.slug);
+router.get('/:slug', async (req, res) => {
+  try {
+    const db = await readDb();
+    const item =
+      db.specialties.find((s) => s.slug === req.params.slug) ||
+      db.services.find((s) => s.slug === req.params.slug);
 
-  if (!item) {
-    return res.status(404).json({ error: 'Service or specialty not found' });
+    if (!item) {
+      return res.status(404).json({ error: 'Service or specialty not found' });
+    }
+    return res.json(item);
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to load service details' });
   }
-  return res.json(item);
 });
 
 export default router;

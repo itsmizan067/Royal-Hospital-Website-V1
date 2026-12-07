@@ -1,47 +1,69 @@
 import { Router } from 'express';
-import { DOCTORS } from '../data/seed.js';
+import { readDb } from '../store/jsonStore.js';
 
 const router = Router();
 
-router.get('/', (req, res) => {
-  const { search = '', specialty = '', featured } = req.query;
-  let results = [...DOCTORS];
+router.get('/', async (req, res) => {
+  try {
+    const { search = '', specialty = '', day = '', featured } = req.query;
+    const db = await readDb();
+    let results = [...db.doctors];
 
-  if (featured === 'true') {
-    results = results.filter((doc) => doc.featured);
+    if (featured === 'true') {
+      results = results.filter((doc) => doc.featured);
+    }
+
+    if (specialty && specialty !== 'All doctors') {
+      const target = String(specialty).toLowerCase();
+      results = results.filter(
+        (doc) =>
+          (Array.isArray(doc.filterTags) &&
+            doc.filterTags.some((tag) => tag.toLowerCase() === target)) ||
+          (doc.specialty && doc.specialty.toLowerCase().includes(target))
+      );
+    }
+
+    if (day && day !== 'All') {
+      const targetDay = String(day).trim().toLowerCase();
+      results = results.filter(
+        (doc) =>
+          Array.isArray(doc.chamberDays) &&
+          doc.chamberDays.some((d) => d.toLowerCase() === targetDay)
+      );
+    }
+
+    if (String(search).trim()) {
+      const q = String(search).trim().toLowerCase();
+      results = results.filter(
+        (doc) =>
+          (doc.name && doc.name.toLowerCase().includes(q)) ||
+          (doc.specialty && doc.specialty.toLowerCase().includes(q)) ||
+          (doc.qualifications && doc.qualifications.toLowerCase().includes(q)) ||
+          (Array.isArray(doc.filterTags) &&
+            doc.filterTags.some((tag) => tag.toLowerCase().includes(q)))
+      );
+    }
+
+    res.json({
+      total: results.length,
+      doctors: results,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to load doctors' });
   }
-
-  if (specialty && specialty !== 'All doctors') {
-    const target = specialty.toLowerCase();
-    results = results.filter(
-      (doc) =>
-        doc.filterTags.some((tag) => tag.toLowerCase() === target) ||
-        doc.specialty.toLowerCase().includes(target)
-    );
-  }
-
-  if (search.trim()) {
-    const q = search.trim().toLowerCase();
-    results = results.filter(
-      (doc) =>
-        doc.name.toLowerCase().includes(q) ||
-        doc.specialty.toLowerCase().includes(q) ||
-        doc.filterTags.some((tag) => tag.toLowerCase().includes(q))
-    );
-  }
-
-  res.json({
-    total: results.length,
-    doctors: results,
-  });
 });
 
-router.get('/:slug', (req, res) => {
-  const doctor = DOCTORS.find((doc) => doc.slug === req.params.slug);
-  if (!doctor) {
-    return res.status(404).json({ error: 'Doctor not found' });
+router.get('/:slug', async (req, res) => {
+  try {
+    const db = await readDb();
+    const doctor = db.doctors.find((doc) => doc.slug === req.params.slug);
+    if (!doctor) {
+      return res.status(404).json({ error: 'Doctor not found' });
+    }
+    return res.json(doctor);
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Failed to load doctor' });
   }
-  return res.json(doctor);
 });
 
 export default router;
