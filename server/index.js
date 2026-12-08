@@ -8,6 +8,7 @@ import { isAllowedAdminOrigin } from './middleware/adminSecurity.js';
 import adminRouter from './routes/admin.js';
 import { createAdminAuthRouter } from './routes/adminAuth.js';
 import adminStaffRouter from './routes/adminStaff.js';
+import analyticsRouter from './routes/analytics.js';
 import appointmentsRouter from './routes/appointments.js';
 import doctorsRouter from './routes/doctors.js';
 import galleryRouter from './routes/gallery.js';
@@ -69,6 +70,7 @@ export function createApp({ adminAuthRouter = createAdminAuthRouter() } = {}) {
   app.use('/api/blog', publicCors, journalRouter);
   app.use('/api/gallery', publicCors, galleryRouter);
   app.use('/api/site-content', publicCors, siteContentRouter);
+  app.use('/api/analytics', authenticatedCors, analyticsRouter);
 
   // Isolated Patient Authentication Domain (Separate from Staff/Admin Auth)
   app.use('/api/patient/auth', authenticatedCors, patientAuthRouter);

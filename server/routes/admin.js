@@ -29,6 +29,7 @@ import {
   sortOrderedItems,
   validateUploadedImageBase64,
 } from '../utils/cmsLogic.js';
+import { aggregateVisitAnalytics } from '../utils/analyticsLogic.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOAD_DIR = path.resolve(__dirname, '..', 'uploads');
@@ -128,24 +129,64 @@ router.get('/overview', requirePermission('dashboard.view'), async (req, res) =>
       ? Number(sqlDb.prepare('SELECT COUNT(*) AS cnt FROM patients').get()?.cnt || 0)
       : null;
 
+    const visitRows = sqlDb
+      .prepare(
+        `
+        SELECT id, visitor_key, visitor_type, patient_name, source_label, referrer_host,
+               location_hint, landing_path, last_path, pages_viewed, duration_seconds,
+               device_type, booked_appointment, started_at, last_seen_at
+        FROM website_visits
+        ORDER BY started_at DESC
+        LIMIT 2000
+      `
+      )
+      .all();
+
+    const analytics = aggregateVisitAnalytics(visitRows, canSeeAppointments ? scopedAppointments : []);
+    const canSeeContent = hasPermission(perms, 'content.view');
+    const canSeeGallery = hasPermission(perms, 'media.manage') || canSeeContent;
+
     res.json({
       role: req.adminUser.role,
       roleName: req.adminUser.roleName,
+      analytics,
       stats: {
         totalDoctors: db.doctors.length,
         activeDoctors: db.doctors.filter((d) => (d.status || 'Active') === 'Active').length,
         totalAppointments: canSeeAppointments ? scopedAppointments.length : null,
         pendingAppointments: canSeeAppointments ? pendingAppointments : null,
-        totalGallery: hasPermission(perms, 'media.manage') || hasPermission(perms, 'content.view') ? db.gallery.length : null,
-        visibleGallery: hasPermission(perms, 'media.manage') || hasPermission(perms, 'content.view') ? visibleGallery.length : null,
-        totalBlogPosts: hasPermission(perms, 'content.view') ? allBlogs.length : null,
-        liveBlogPosts: hasPermission(perms, 'content.view') ? publicBlogs.length : null,
+        confirmedAppointments: canSeeAppointments
+          ? scopedAppointments.filter((a) => a.status === 'Confirmed').length
+          : null,
+        totalGallery: canSeeGallery ? db.gallery.length : null,
+        visibleGallery: canSeeGallery ? visibleGallery.length : null,
+        totalBlogPosts: canSeeContent ? allBlogs.length : null,
+        liveBlogPosts: canSeeContent ? publicBlogs.length : null,
         totalServices: db.services.length + db.specialties.length,
         totalDepartments: db.specialties.length,
         totalStaff: staffCount,
         totalPatients: patientCount,
       },
       recentAppointments: canSeeAppointments ? [...scopedAppointments].reverse().slice(0, 8) : [],
+      recentBlogPosts: canSeeContent
+        ? publicBlogs.slice(0, 4).map((p) => ({
+            id: p.id,
+            slug: p.slug,
+            title: p.title,
+            category: p.category,
+            date: p.date || formatReadableDate(p.publishedAt),
+            image: p.image,
+          }))
+        : [],
+      recentGalleryItems: canSeeGallery
+        ? visibleGallery.slice(0, 4).map((g) => ({
+            id: g.id,
+            title: g.title,
+            category: g.category,
+            type: g.type || 'photo',
+            image: g.image,
+          }))
+        : [],
     });
   } catch {
     res.status(500).json({ error: 'Failed to load dashboard overview.' });

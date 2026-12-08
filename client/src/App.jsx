@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Footer from './components/Footer.jsx';
 import Navbar from './components/Navbar.jsx';
+import PublicVisitTracker from './components/PublicVisitTracker.jsx';
 import { LanguageProvider } from './context/LanguageContext.jsx';
 import { SiteContentProvider } from './context/SiteContentContext.jsx';
 import AboutPage from './pages/AboutPage.jsx';
@@ -38,6 +39,7 @@ function AppShell() {
 
   return (
     <SiteContentProvider>
+      <PublicVisitTracker />
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <Navbar />
         <main key={location.pathname} className="page-transition" style={{ flex: 1 }}>

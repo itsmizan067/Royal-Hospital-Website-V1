@@ -67,14 +67,7 @@ export default function AdminPortalRoutes() {
             }
           />
 
-          <Route
-            path="schedules"
-            element={
-              <AdminProtectedRoute requiredPermissions={['schedules.view']}>
-                <AdminDoctorsRoutePage />
-              </AdminProtectedRoute>
-            }
-          />
+          <Route path="schedules" element={<Navigate to="../doctors" replace />} />
 
           <Route
             path="departments"

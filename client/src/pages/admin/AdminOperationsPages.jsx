@@ -81,38 +81,34 @@ export function AdminDoctorsRoutePage() {
 }
 
 /* =========================================================
-   Appointments Desk Route View
+   Appointments List Route View (All / Pending / Confirmed)
    ========================================================= */
+
+function isPendingAppointment(status) {
+  return status === 'Pending confirmation' || status === 'Change requested';
+}
+
+function getAppointmentStatusTone(status) {
+  if (status === 'Confirmed') return 'is-confirmed';
+  if (status === 'Completed') return 'is-completed';
+  if (status === 'Cancelled') return 'is-cancelled';
+  return 'is-pending';
+}
 
 export function AdminAppointmentsRoutePage() {
   const { can } = useAdminAuth();
   const { lang, L } = useLanguage();
   const [appointments, setAppointments] = useState([]);
-  const [doctors, setDoctors] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const { notice, showNotice } = useModuleNotice();
-
-  // Receptionist quick-book form
-  const [patientName, setPatientName] = useState('');
-  const [patientPhone, setPatientPhone] = useState('');
-  const [doctorSlug, setDoctorSlug] = useState('');
-  const [preferredDate, setPreferredDate] = useState('2026-12-05');
-  const [preferredTime, setPreferredTime] = useState('Morning');
-  const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [apptRes, docRes] = await Promise.all([
-        api.getAdminAppointments(),
-        api.getDoctors().catch(() => ({ doctors: [] })),
-      ]);
+      const apptRes = await api.getAdminAppointments();
       setAppointments(apptRes.appointments || []);
-      const docs = docRes.doctors || [];
-      setDoctors(docs);
-      if (docs.length > 0) {
-        setDoctorSlug((prev) => prev || docs[0].slug);
-      }
     } catch (err) {
       showNotice(err.message || L('Failed to load appointments.', 'অ্যাপয়েন্টমেন্ট তালিকা লোড করা যায়নি।'), 'error');
     } finally {
@@ -134,119 +130,110 @@ export function AdminAppointmentsRoutePage() {
     }
   };
 
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    setCreating(true);
-    try {
-      await api.createAdminAppointment({
-        patientName,
-        patientPhone,
-        doctorSlug,
-        preferredDate,
-        preferredTime,
-        status: 'Confirmed',
-      });
-      setPatientName('');
-      setPatientPhone('');
-      showNotice(L('Appointment booked and confirmed from desk.', 'রিসেপশন থেকে অ্যাপয়েন্টমেন্ট কনফার্ম করা হয়েছে।'));
-      await load();
-    } catch (err) {
-      showNotice(err.message || L('Failed to create appointment.', 'অ্যাপয়েন্টমেন্ট তৈরি করা যায়নি।'), 'error');
-    } finally {
-      setCreating(false);
-    }
-  };
+  const pendingCount = appointments.filter((a) => isPendingAppointment(a.status)).length;
+  const confirmedCount = appointments.filter((a) => a.status === 'Confirmed').length;
+
+  const query = search.trim().toLowerCase();
+  const filteredAppointments = appointments.filter((appt) => {
+    if (statusFilter === 'pending' && !isPendingAppointment(appt.status)) return false;
+    if (statusFilter === 'confirmed' && appt.status !== 'Confirmed') return false;
+    if (!query) return true;
+    const haystack = [
+      appt.reference,
+      appt.patientName,
+      appt.patientPhone,
+      appt.doctorName,
+      appt.specialty,
+      appt.preferredDate,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <NoticeBar notice={notice} />
 
-      {can('appointments.create') && (
-        <div className="admin-panel-card">
-          <div className="admin-panel-head">
-            <div>
-              <h3>{L('Create Reception Appointment', 'রিসেপশন থেকে অ্যাপয়েন্টমেন্ট বুক করুন')}</h3>
-              <p>{L('Register a walk-in or phone appointment directly into the schedule', 'সরাসরি আসা বা ফোনের মাধ্যমে রোগীর অ্যাপয়েন্টমেন্ট কনফার্ম করুন')}</p>
-            </div>
-          </div>
-          <form onSubmit={handleCreate} className="admin-form-grid-3" style={{ alignItems: 'end' }}>
-            <label className="admin-field">
-              <span>{L('Patient Full Name', 'রোগীর পূর্ণ নাম')}</span>
-              <input
-                type="text"
-                className="input-control"
-                required
-                value={patientName}
-                onChange={(e) => setPatientName(e.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              <span>{L('Mobile Number', 'মোবাইল নম্বর')}</span>
-              <input
-                type="tel"
-                className="input-control"
-                required
-                value={patientPhone}
-                onChange={(e) => setPatientPhone(e.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              <span>{L('Doctor', 'ডাক্তার')}</span>
-              <select
-                className="select-control"
-                value={doctorSlug}
-                onChange={(e) => setDoctorSlug(e.target.value)}
-              >
-                {doctors.map((d) => (
-                  <option key={d.slug} value={d.slug}>
-                    {d.name} ({localizeSpecialtyName(d.specialty, lang)})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="admin-field">
-              <span>{L('Date', 'তারিখ')}</span>
-              <input
-                type="date"
-                className="input-control"
-                required
-                value={preferredDate}
-                onChange={(e) => setPreferredDate(e.target.value)}
-              />
-            </label>
-            <label className="admin-field">
-              <span>{L('Chamber Time', 'চেম্বারের সময়')}</span>
-              <select
-                className="select-control"
-                value={preferredTime}
-                onChange={(e) => setPreferredTime(e.target.value)}
-              >
-                <option value="Morning">{L('Morning', 'সকাল')}</option>
-                <option value="Afternoon">{L('Afternoon', 'বিকাল')}</option>
-                <option value="Evening">{L('Evening', 'সন্ধ্যা')}</option>
-              </select>
-            </label>
-            <button type="submit" className="btn btn-primary" disabled={creating}>
-              {creating ? L('Booking...', 'বুক হচ্ছে...') : L('Book & Confirm', 'অ্যাপয়েন্টমেন্ট কনফার্ম করুন')}
-            </button>
-          </form>
-        </div>
-      )}
-
       <div className="admin-panel-card">
         <div className="admin-panel-head">
           <div>
-            <h3>{L('Appointments Queue', 'অ্যাপয়েন্টমেন্ট তালিকা')} ({appointments.length})</h3>
-            <p>{L('Manage patient booking confirmations, reschedules, and cancellations', 'রোগীদের অ্যাপয়েন্টমেন্ট কনফার্ম, সময় পরিবর্তন ও বাতিল পরিচালনা করুন')}</p>
+            <h3>
+              {L('Appointments List', 'অ্যাপয়েন্টমেন্ট তালিকা')} ({filteredAppointments.length})
+            </h3>
+            <p>
+              {L(
+                'Review online website appointment requests and confirm or update schedules',
+                'ওয়েবসাইটের মাধ্যমে আসা অ্যাপয়েন্টমেন্ট তালিকা দেখুন এবং কনফার্ম বা আপডেট করুন'
+              )}
+            </p>
           </div>
           <button type="button" className="btn btn-outline admin-btn-sm" onClick={load} disabled={loading}>
-            {L('Refresh', 'রিফ্রেশ')}
+            {loading ? L('Refreshing...', 'রিফ্রেশ হচ্ছে...') : L('Refresh', 'রিফ্রেশ')}
           </button>
         </div>
 
-        {appointments.length === 0 ? (
+        <div className="admin-filter-bar">
+          <div
+            className="admin-filter-tabs"
+            role="tablist"
+            aria-label={L('Filter appointments by status', 'অবস্থা অনুযায়ী অ্যাপয়েন্টমেন্ট ফিল্টার করুন')}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === 'all'}
+              className={`admin-filter-tab ${statusFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('all')}
+            >
+              <span>{L('All', 'সব')}</span>
+              <span className="admin-filter-count tabular-nums">{appointments.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === 'pending'}
+              className={`admin-filter-tab tone-pending ${statusFilter === 'pending' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('pending')}
+            >
+              <span>{L('Pending', 'পেন্ডিং')}</span>
+              <span className="admin-filter-count tabular-nums">{pendingCount}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === 'confirmed'}
+              className={`admin-filter-tab tone-confirmed ${statusFilter === 'confirmed' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('confirmed')}
+            >
+              <span>{L('Confirmed', 'কনফার্মড')}</span>
+              <span className="admin-filter-count tabular-nums">{confirmedCount}</span>
+            </button>
+          </div>
+
+          <input
+            type="search"
+            aria-label={L('Search appointments', 'অ্যাপয়েন্টমেন্ট খুঁজুন')}
+            className="input-control"
+            style={{ maxWidth: 280, height: 36 }}
+            placeholder={L('Search patient, phone, doctor, ref...', 'রোগী, মোবাইল, ডাক্তার বা রেফারেন্স...')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        {loading && appointments.length === 0 ? (
           <p style={{ margin: 0, color: 'var(--slate-muted)' }}>
-            {L('No appointment requests are currently in your authorized scope.', 'বর্তমানে কোনো অ্যাপয়েন্টমেন্ট অনুরোধ নেই।')}
+            {L('Loading appointments...', 'অ্যাপয়েন্টমেন্ট তালিকা লোড হচ্ছে...')}
+          </p>
+        ) : filteredAppointments.length === 0 ? (
+          <p style={{ margin: 0, color: 'var(--slate-muted)' }}>
+            {statusFilter === 'pending'
+              ? L('No pending appointments right now.', 'বর্তমানে কোনো পেন্ডিং অ্যাপয়েন্টমেন্ট নেই।')
+              : statusFilter === 'confirmed'
+                ? L('No confirmed appointments found.', 'কোনো কনফার্মড অ্যাপয়েন্টমেন্ট পাওয়া যায়নি।')
+                : L('No appointment requests found.', 'কোনো অ্যাপয়েন্টমেন্ট অনুরোধ পাওয়া যায়নি।')}
           </p>
         ) : (
           <div className="admin-table-wrap">
@@ -261,7 +248,7 @@ export function AdminAppointmentsRoutePage() {
                 </tr>
               </thead>
               <tbody>
-                {appointments.map((appt) => (
+                {filteredAppointments.map((appt) => (
                   <tr key={appt.reference}>
                     <td className="tabular-nums">
                       <strong>{appt.reference}</strong>
@@ -272,7 +259,9 @@ export function AdminAppointmentsRoutePage() {
                     </td>
                     <td>
                       <div>{appt.doctorName || L('General Desk', 'জেনারেল ডেস্ক')}</div>
-                      <div className="admin-table-sub">{localizeSpecialtyName(appt.specialty, lang) || appt.careMode}</div>
+                      <div className="admin-table-sub">
+                        {localizeSpecialtyName(appt.specialty, lang) || appt.careMode}
+                      </div>
                     </td>
                     <td className="tabular-nums">
                       <input
@@ -290,23 +279,32 @@ export function AdminAppointmentsRoutePage() {
                       <div className="admin-table-sub">{appt.preferredTime}</div>
                     </td>
                     <td>
-                      <select
-                        aria-label={`Status for ${appt.reference}`}
-                        className="select-control admin-status-select"
-                        value={appt.status}
-                        disabled={!can('appointments.update') && !can('appointments.update_own') && !can('appointments.cancel')}
-                        onChange={(e) => handleUpdate(appt.reference, { status: e.target.value })}
-                      >
-                        {APPOINTMENT_STATUSES.map((st) => (
-                          <option
-                            key={st}
-                            value={st}
-                            disabled={st === 'Cancelled' && !can('appointments.cancel')}
-                          >
-                            {localizeAppointmentStatus(st, lang)}
-                          </option>
-                        ))}
-                      </select>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <span className={`admin-status-label ${getAppointmentStatusTone(appt.status)}`}>
+                          {localizeAppointmentStatus(appt.status, lang)}
+                        </span>
+                        <select
+                          aria-label={`Status for ${appt.reference}`}
+                          className="select-control admin-status-select"
+                          value={appt.status}
+                          disabled={
+                            !can('appointments.update') &&
+                            !can('appointments.update_own') &&
+                            !can('appointments.cancel')
+                          }
+                          onChange={(e) => handleUpdate(appt.reference, { status: e.target.value })}
+                        >
+                          {APPOINTMENT_STATUSES.map((st) => (
+                            <option
+                              key={st}
+                              value={st}
+                              disabled={st === 'Cancelled' && !can('appointments.cancel')}
+                            >
+                              {localizeAppointmentStatus(st, lang)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -320,25 +318,22 @@ export function AdminAppointmentsRoutePage() {
 }
 
 /* =========================================================
-   Patients Directory Route View
+   Patients Directory Route View (Online Registered Only)
    ========================================================= */
 
+function formatShortDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 export function AdminPatientsRoutePage() {
-  const { can } = useAdminAuth();
   const { L } = useLanguage();
   const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const { notice, showNotice } = useModuleNotice();
-
-  // Reception patient registration (No OTP)
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [age, setAge] = useState('');
-  const [gender, setGender] = useState('Male');
-  const [password, setPassword] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -356,165 +351,85 @@ export function AdminPatientsRoutePage() {
     load();
   }, [load]);
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      await api.createAdminPatient({ fullName, phone, address, age, gender, password });
-      setFullName('');
-      setPhone('');
-      setAddress('');
-      setAge('');
-      setPassword('');
-      showNotice(L('Patient registered successfully (no OTP required).', 'রোগী সফলভাবে নিবন্ধিত হয়েছে (কোনো OTP লাগবে না)।'));
-      await load();
-    } catch (err) {
-      showNotice(err.message || L('Failed to register patient.', 'রোগী নিবন্ধন করা যায়নি।'), 'error');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <NoticeBar notice={notice} />
 
-      <div className="admin-split-grid">
-        {can('patients.create') && (
-          <div className="admin-panel-card">
-            <div className="admin-panel-head">
-              <div>
-                <h3>{L('Register Patient', 'নতুন রোগী নিবন্ধন')}</h3>
-                <p>{L('Standard reception registration (isolated from staff accounts, no OTP)', 'রিসেপশন থেকে রোগী অ্যাকাউন্ট তৈরি করুন (কোনো OTP লাগবে না)')}</p>
-              </div>
-            </div>
-            <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label className="admin-field">
-                <span>{L('Full Name', 'রোগীর পূর্ণ নাম')}</span>
-                <input
-                  type="text"
-                  className="input-control"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-              </label>
-              <div className="admin-form-grid-2">
-                <label className="admin-field">
-                  <span>{L('Phone Number', 'মোবাইল নম্বর')}</span>
-                  <input
-                    type="tel"
-                    className="input-control"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </label>
-                <label className="admin-field">
-                  <span>{L('Age', 'বয়স')}</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="130"
-                    className="input-control"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                  />
-                </label>
-              </div>
-              <label className="admin-field">
-                <span>{L('Address', 'ঠিকানা')}</span>
-                <input
-                  type="text"
-                  className="input-control"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                />
-              </label>
-              <div className="admin-form-grid-2">
-                <label className="admin-field">
-                  <span>{L('Gender', 'লিঙ্গ')}</span>
-                  <select className="select-control" value={gender} onChange={(e) => setGender(e.target.value)}>
-                    <option value="Male">{L('Male', 'পুরুষ')}</option>
-                    <option value="Female">{L('Female', 'মহিলা')}</option>
-                    <option value="Other">{L('Other', 'অন্যান্য')}</option>
-                  </select>
-                </label>
-                <label className="admin-field">
-                  <span>{L('Patient Password', 'রোগীর পাসওয়ার্ড')}</span>
-                  <input
-                    type="password"
-                    className="input-control"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </label>
-              </div>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
-                {submitting ? L('Registering...', 'নিবন্ধন হচ্ছে...') : L('Register Patient', 'রোগী নিবন্ধন করুন')}
-              </button>
-            </form>
+      <div className="admin-panel-card">
+        <div className="admin-panel-head">
+          <div>
+            <h3>
+              {L('Online Registered Patients', 'অনলাইনে নিবন্ধিত রোগী তালিকা')} ({patients.length})
+            </h3>
+            <p>
+              {L(
+                'Patients who registered online through the hospital website',
+                'হাসপাতালের ওয়েবসাইটের মাধ্যমে অনলাইনে নিবন্ধিত রোগীদের তালিকা'
+              )}
+            </p>
           </div>
-        )}
-
-        <div className="admin-panel-card" style={!can('patients.create') ? { gridColumn: '1 / -1' } : undefined}>
-          <div className="admin-panel-head">
-            <div>
-              <h3>{L('Registered Patients', 'নিবন্ধিত রোগী তালিকা')} ({patients.length})</h3>
-              <p>{L('Authorized lookup of patient accounts registered through appointments', 'অ্যাপয়েন্টমেন্টের মাধ্যমে নিবন্ধিত রোগীদের তালিকা')}</p>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <input
               type="search"
               aria-label={L('Search patients', 'রোগী খুঁজুন')}
               className="input-control"
-              style={{ maxWidth: 240, height: 36 }}
+              style={{ width: 240, height: 36 }}
               placeholder={L('Search name or phone...', 'নাম বা মোবাইল নম্বর লিখুন...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            <button type="button" className="btn btn-outline admin-btn-sm" onClick={load} disabled={loading}>
+              {L('Refresh', 'রিফ্রেশ')}
+            </button>
           </div>
-
-          {loading ? (
-            <p style={{ margin: 0, color: 'var(--slate-muted)' }}>{L('Loading patients...', 'রোগীর তালিকা লোড হচ্ছে...')}</p>
-          ) : patients.length === 0 ? (
-            <p style={{ margin: 0, color: 'var(--slate-muted)' }}>{L('No registered patient accounts found.', 'কোনো নিবন্ধিত রোগী পাওয়া যায়নি।')}</p>
-          ) : (
-            <div className="admin-table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>{L('Patient', 'রোগী')}</th>
-                    <th>{L('Phone', 'মোবাইল')}</th>
-                    <th>{L('Age / Gender', 'বয়স / লিঙ্গ')}</th>
-                    <th>{L('Address', 'ঠিকানা')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <strong>{p.fullName}</strong>
-                      </td>
-                      <td className="tabular-nums">{p.phone}</td>
-                      <td className="tabular-nums">
-                        {p.age ?? '—'} ·{' '}
-                        {p.gender === 'Female'
-                          ? L('Female', 'মহিলা')
-                          : p.gender === 'Other'
-                            ? L('Other', 'অন্যান্য')
-                            : L('Male', 'পুরুষ')}
-                      </td>
-                      <td>{p.address || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </div>
+
+        {loading ? (
+          <p style={{ margin: 0, color: 'var(--slate-muted)' }}>
+            {L('Loading patients...', 'রোগীর তালিকা লোড হচ্ছে...')}
+          </p>
+        ) : patients.length === 0 ? (
+          <p style={{ margin: 0, color: 'var(--slate-muted)' }}>
+            {L(
+              'No online registered patients found yet.',
+              'এখনো কোনো অনলাইন নিবন্ধিত রোগী পাওয়া যায়নি।'
+            )}
+          </p>
+        ) : (
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>{L('Patient', 'রোগী')}</th>
+                  <th>{L('Phone', 'মোবাইল')}</th>
+                  <th>{L('Age / Gender', 'বয়স / লিঙ্গ')}</th>
+                  <th>{L('Address', 'ঠিকানা')}</th>
+                  <th>{L('Registered Online', 'নিবন্ধনের তারিখ')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {patients.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <strong>{p.fullName}</strong>
+                    </td>
+                    <td className="tabular-nums">{p.phone}</td>
+                    <td className="tabular-nums">
+                      {p.age ?? '—'} ·{' '}
+                      {p.gender === 'Female'
+                        ? L('Female', 'মহিলা')
+                        : p.gender === 'Other'
+                          ? L('Other', 'অন্যান্য')
+                          : L('Male', 'পুরুষ')}
+                    </td>
+                    <td>{p.address || '—'}</td>
+                    <td className="tabular-nums">{formatShortDate(p.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

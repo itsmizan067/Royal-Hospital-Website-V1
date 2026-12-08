@@ -76,6 +76,7 @@ export default function BookAppointmentPage() {
         notes,
       });
       setReceipt(created);
+      window.dispatchEvent(new CustomEvent('royal:appointment-booked'));
       setStep(4);
     } catch (err) {
       setError(err.message);

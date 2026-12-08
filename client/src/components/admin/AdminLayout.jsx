@@ -19,7 +19,6 @@ const NAV_GROUPS = [
       },
       { to: `${ADMIN_BASE_PATH}/patients`, label: 'Patients', bn: 'রোগী তালিকা', perms: ['patients.view'] },
       { to: `${ADMIN_BASE_PATH}/doctors`, label: 'Doctors', bn: 'ডাক্তার তালিকা', perms: ['doctors.view'] },
-      { to: `${ADMIN_BASE_PATH}/schedules`, label: 'Schedules', bn: 'চেম্বারের সময়', perms: ['schedules.view'] },
       { to: `${ADMIN_BASE_PATH}/departments`, label: 'Departments', bn: 'ডিপার্টমেন্টসমূহ', perms: ['departments.view'] },
       { to: `${ADMIN_BASE_PATH}/services`, label: 'Services & Packages', bn: 'রোগ নির্ণয় সেবা ও প্যাকেজ', perms: ['services.view'] },
     ],
@@ -48,10 +47,9 @@ const NAV_GROUPS = [
 
 const ROUTE_LABELS = {
   '/admin/dashboard': { en: 'Overview Dashboard', bn: 'ওভারভিউ ড্যাশবোর্ড' },
-  '/admin/appointments': { en: 'Appointments Desk', bn: 'অ্যাপয়েন্টমেন্ট ডেস্ক' },
-  '/admin/patients': { en: 'Patients Directory', bn: 'রোগীর তালিকা' },
+  '/admin/appointments': { en: 'Appointments List', bn: 'অ্যাপয়েন্টমেন্ট তালিকা' },
+  '/admin/patients': { en: 'Online Registered Patients', bn: 'অনলাইনে নিবন্ধিত রোগী' },
   '/admin/doctors': { en: 'Doctors Directory', bn: 'ডাক্তারদের তালিকা' },
-  '/admin/schedules': { en: 'Chamber Schedules', bn: 'ডাক্তারের চেম্বারের সময়' },
   '/admin/departments': { en: 'Departments & Specialties', bn: 'আমাদের ডিপার্টমেন্টসমূহ' },
   '/admin/services': { en: 'Services & Health Packages', bn: 'রোগ নির্ণয় সেবা ও স্বাস্থ্য পরীক্ষা' },
   '/admin/posts': { en: 'Blog & News Publishing', bn: 'ব্লগ ও সংবাদ প্রকাশনা' },
