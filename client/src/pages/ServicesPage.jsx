@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Reveal from '../components/Reveal.jsx';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { useSiteContent, pickSiteText } from '../context/SiteContentContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import {
   localizeServiceName,
@@ -36,14 +36,16 @@ export default function ServicesPage() {
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="eyebrow-row">
             <span className="eyebrow-rule" />
-            <p className="eyebrow">{L(copy.heroEyebrow, 'আমাদের সেবাসমূহ')}</p>
+            <p className="eyebrow">{pickSiteText(lang, copy.heroEyebrow, copy.heroEyebrowBn, 'আমাদের সেবাসমূহ')}</p>
           </div>
           <h1 className="page-hero-title">
-            {L(copy.heroTitle, 'আধুনিক রোগ নির্ণয় সেবা ও বিশেষজ্ঞ চিকিৎসা')}
+            {pickSiteText(lang, copy.heroTitle, copy.heroTitleBn, 'আধুনিক রোগ নির্ণয় সেবা ও বিশেষজ্ঞ চিকিৎসা')}
           </h1>
           <p className="section-lead" style={{ maxWidth: 660 }}>
-            {L(
+            {pickSiteText(
+              lang,
               copy.heroDescription,
+              copy.heroDescriptionBn,
               '৪ডি আল্ট্রাসাউন্ড, নির্ভরযোগ্য Laboratory, ২৪/৭ জরুরি বিভাগ, বহির্বিভাগ (OPD), ফার্মেসি ও বিশেষজ্ঞ ডিপার্টমেন্টসমূহ এক ছাদের নিচে।'
             )}
           </p>
@@ -57,15 +59,17 @@ export default function ServicesPage() {
               <div>
                 <div className="eyebrow-row" style={{ marginBottom: 8 }}>
                   <span className="eyebrow-rule" />
-                  <p className="eyebrow">{L(copy.diagnosticSectionEyebrow, 'রোগ নির্ণয় সেবা ও হাসপাতাল সাপোর্ট')}</p>
+                  <p className="eyebrow">{pickSiteText(lang, copy.diagnosticSectionEyebrow, copy.diagnosticSectionEyebrowBn, 'রোগ নির্ণয় সেবা ও হাসপাতাল সাপোর্ট')}</p>
                 </div>
                 <h2 className="section-heading" style={{ fontSize: 32 }}>
-                  {L(copy.diagnosticSectionTitle, 'রোগ নির্ণয় সেবা, ফার্মেসি ও জরুরি চিকিৎসাসেবা')}
+                  {pickSiteText(lang, copy.diagnosticSectionTitle, copy.diagnosticSectionTitleBn, 'রোগ নির্ণয় সেবা, ফার্মেসি ও জরুরি চিকিৎসাসেবা')}
                 </h2>
               </div>
               <p className="services-section-note">
-                {L(
+                {pickSiteText(
+                  lang,
                   copy.diagnosticSectionNote,
+                  copy.diagnosticSectionNoteBn,
                   'নির্ভুল রিপোর্ট, মানসম্মত স্বাস্থ্য পরীক্ষা এবং ২৪ ঘণ্টা জরুরি ও ফার্মেসি সুবিধা।'
                 )}
               </p>
@@ -90,7 +94,9 @@ export default function ServicesPage() {
                     </div>
                     <div className="service-card-content">
                       <p className="service-card-kicker">
-                        {L(service.category, 'রোগ নির্ণয় ও হাসপাতাল সেবা')}
+                        {lang === 'bn' && service.categoryBn
+                          ? service.categoryBn
+                          : L(service.category, 'রোগ নির্ণয় ও হাসপাতাল সেবা')}
                       </p>
                       <h3 className="service-card-title">{title}</h3>
                       <p className="service-card-summary">{summary}</p>
@@ -121,10 +127,10 @@ export default function ServicesPage() {
               <div>
                 <div className="eyebrow-row" style={{ marginBottom: 8 }}>
                   <span className="eyebrow-rule" />
-                  <p className="eyebrow">{L(copy.specialtySectionEyebrow, 'আমাদের ডিপার্টমেন্টসমূহ')}</p>
+                  <p className="eyebrow">{pickSiteText(lang, copy.specialtySectionEyebrow, copy.specialtySectionEyebrowBn, 'আমাদের ডিপার্টমেন্টসমূহ')}</p>
                 </div>
                 <h2 className="section-heading" style={{ fontSize: 32 }}>
-                  {L(copy.specialtySectionTitle, 'বিশেষজ্ঞ চিকিৎসকদের ডিপার্টমেন্টসমূহ')}
+                  {pickSiteText(lang, copy.specialtySectionTitle, copy.specialtySectionTitleBn, 'বিশেষজ্ঞ চিকিৎসকদের ডিপার্টমেন্টসমূহ')}
                 </h2>
               </div>
               <Link to="/doctors" className="btn btn-secondary">
@@ -149,7 +155,9 @@ export default function ServicesPage() {
                   </div>
                   <div className="service-card-content">
                     <p className="service-card-kicker specialty-kicker">
-                      {L(spec.filterTag, 'ডিপার্টমেন্ট')}
+                      {lang === 'bn' && spec.filterTagBn
+                        ? spec.filterTagBn
+                        : L(spec.filterTag, 'ডিপার্টমেন্ট')}
                     </p>
                     <h3 className="service-card-title">{name}</h3>
                     <p className="service-card-summary">{desc}</p>

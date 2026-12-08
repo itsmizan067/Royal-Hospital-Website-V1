@@ -9,8 +9,10 @@ import {
   mergeSiteContent,
   normalizeDoctorSchedule,
   normalizeServiceItem,
+  sanitizeExternalHttpsUrl,
   sanitizeImageUrl,
   sortGalleryItems,
+  sortOrderedItems,
   validateUploadedImageBase64,
 } from './cmsLogic.js';
 
@@ -178,4 +180,116 @@ test('mergeSiteContent deep-merges partial edits and rejects unsafe image URLs',
   assert.equal(merged.home.diagnosticsBand.cards[0].title, 'Updated 4D Ultrasound');
   assert.equal('unknownInjectedSection' in merged, false);
 });
+
+test('sanitizeExternalHttpsUrl allows only https URLs and rejects javascript/http/data schemes', () => {
+  const fb = 'https://www.google.com/maps/';
+  assert.equal(
+    sanitizeExternalHttpsUrl('https://maps.google.com/?q=Taherpur', fb),
+    'https://maps.google.com/?q=Taherpur'
+  );
+  assert.equal(sanitizeExternalHttpsUrl('javascript:alert(1)', fb), fb);
+  assert.equal(sanitizeExternalHttpsUrl('http://insecure.example.com', fb), fb);
+  assert.equal(sanitizeExternalHttpsUrl('data:text/html,<script>alert(1)</script>', fb), fb);
+  assert.equal(sanitizeExternalHttpsUrl('not-a-url', fb), fb);
+});
+
+test('sortOrderedItems sorts by numeric displayOrder and preserves relative order for unordered items', () => {
+  const input = [
+    { id: 'c', displayOrder: 3 },
+    { id: 'u1' },
+    { id: 'a', displayOrder: 1 },
+    { id: 'u2' },
+    { id: 'b', displayOrder: 2 },
+  ];
+  assert.deepEqual(
+    sortOrderedItems(input).map((item) => item.id),
+    ['a', 'b', 'c', 'u1', 'u2']
+  );
+});
+
+test('normalizeServiceItem persists displayOrder and optional Bangla overrides', () => {
+  const service = normalizeServiceItem(
+    {
+      name: '4D Ultrasound',
+      nameBn: '৪ডি আল্ট্রাসাউন্ড',
+      category: 'Diagnostics',
+      categoryBn: 'রোগ নির্ণয় সেবা',
+      summary: 'High-resolution scans.',
+      summaryBn: 'আধুনিক আল্ট্রাসাউন্ড স্ক্যান।',
+      displayOrder: 2,
+    },
+    'service',
+    { slug: '4d-ultrasound', image: '/assets/gallery/ultrasound-chamber.jpg' }
+  );
+  assert.equal(service.displayOrder, 2);
+  assert.equal(service.nameBn, '৪ডি আল্ট্রাসাউন্ড');
+  assert.equal(service.categoryBn, 'রোগ নির্ণয় সেবা');
+  assert.equal(service.summaryBn, 'আধুনিক আল্ট্রাসাউন্ড স্ক্যান।');
+});
+
+test('mergeSiteContent validates Managing Director, licenses variant, coordinates, and HTTPS links', () => {
+  const merged = mergeSiteContent(DEFAULT_SITE_CONTENT, {
+    header: {
+      utilityNotice: '24/7 Emergency Open',
+      utilityNoticeBn: '২৪ ঘণ্টা জরুরি বিভাগ খোলা',
+    },
+    home: {
+      locationBand: {
+        hospitalName: 'Royal Hospital Taherpur',
+        googleMapsUrl: 'javascript:alert(1)',
+        latitude: 24.541,
+        longitude: 999,
+      },
+    },
+    aboutPage: {
+      managingDirector: {
+        portraitImage: '/uploads/md-new.jpg',
+        headline: 'Our Promise to Patients',
+        headlineBn: 'রোগীদের প্রতি আমাদের অঙ্গীকার',
+        licenses: [
+          {
+            id: 'hospital',
+            variant: 'invalid-style',
+            label: 'Hospital License',
+            labelBn: 'হাসপাতাল লাইসেন্স',
+            number: 'HSM999',
+            badge: 'DGHS Verified',
+            badgeBn: 'ডিজিএইচএস অনুমোদিত',
+          },
+          {
+            id: 'baera',
+            variant: 'berry',
+            label: 'BAERA License',
+            labelBn: 'বায়েরা লাইসেন্স',
+            number: '8888',
+            badge: 'BAERA Approved',
+            badgeBn: 'বায়েরা অনুমোদিত',
+          },
+        ],
+      },
+    },
+    footer: {
+      facebookUrl: 'https://www.facebook.com/royalhospitaltaherpur',
+    },
+  });
+
+  assert.equal(merged.header.utilityNotice, '24/7 Emergency Open');
+  assert.equal(merged.header.utilityNoticeBn, '২৪ ঘণ্টা জরুরি বিভাগ খোলা');
+  assert.equal(merged.home.locationBand.hospitalName, 'Royal Hospital Taherpur');
+  assert.equal(
+    merged.home.locationBand.googleMapsUrl,
+    DEFAULT_SITE_CONTENT.home.locationBand.googleMapsUrl
+  );
+  assert.equal(merged.home.locationBand.latitude, 24.541);
+  assert.equal(
+    merged.home.locationBand.longitude,
+    DEFAULT_SITE_CONTENT.home.locationBand.longitude
+  );
+  assert.equal(merged.aboutPage.managingDirector.portraitImage, '/uploads/md-new.jpg');
+  assert.equal(merged.aboutPage.managingDirector.headlineBn, 'রোগীদের প্রতি আমাদের অঙ্গীকার');
+  assert.equal(merged.aboutPage.managingDirector.licenses[0].variant, 'cerulean');
+  assert.equal(merged.aboutPage.managingDirector.licenses[1].variant, 'berry');
+  assert.equal(merged.footer.facebookUrl, 'https://www.facebook.com/royalhospitaltaherpur');
+});
+
 

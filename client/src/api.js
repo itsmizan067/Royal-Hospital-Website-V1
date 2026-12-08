@@ -189,6 +189,12 @@ export const api = {
     ),
   deleteAdminDoctor: (id) =>
     request(`/admin/doctors/${encodeURIComponent(id)}`, { method: 'DELETE' }, { admin: true }),
+  reorderAdminDoctors: (orderedIds) =>
+    request(
+      '/admin/doctors/reorder',
+      { method: 'PUT', body: JSON.stringify({ orderedIds }) },
+      { admin: true }
+    ),
 
   getAdminAppointments: () => request('/admin/appointments', {}, { admin: true }),
   createAdminAppointment: (payload) =>
@@ -249,6 +255,12 @@ export const api = {
     request(
       `/admin/services/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
       { method: 'DELETE' },
+      { admin: true }
+    ),
+  reorderAdminServices: (kind, orderedSlugs) =>
+    request(
+      `/admin/services/${encodeURIComponent(kind)}/reorder`,
+      { method: 'PUT', body: JSON.stringify({ orderedSlugs }) },
       { admin: true }
     ),
 

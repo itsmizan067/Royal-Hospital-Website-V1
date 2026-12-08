@@ -1,38 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
+import AdminImageField from './AdminImageField.jsx';
 
 const WEEK_DAYS = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const STATUS_OPTIONS = ['Active', 'On Leave', 'Visiting Soon'];
 
-export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
+function hydrateDoctorForm(doc) {
+  if (!doc) return null;
+  return {
+    ...doc,
+    role: doc.role || 'Visiting Specialist',
+    bio: doc.bio || '',
+    portrait: doc.portrait || '',
+    filterTagsText: Array.isArray(doc.filterTags) ? doc.filterTags.join(', ') : '',
+    chamberDays: Array.isArray(doc.chamberDays) ? [...doc.chamberDays] : [],
+    availableDates: Array.isArray(doc.availableDates) ? [...doc.availableDates] : [],
+    closedDates: Array.isArray(doc.closedDates) ? [...doc.closedDates] : [],
+    nameBn: doc.nameBn || '',
+    roleBn: doc.roleBn || '',
+    specialtyBn: doc.specialtyBn || '',
+    qualificationsBn: doc.qualificationsBn || '',
+    bioBn: doc.bioBn || '',
+    scheduleNoticeBn: doc.scheduleNoticeBn || '',
+  };
+}
+
+export default function AdminDoctorsPanel({ doctors = [], onRefresh, onNotify }) {
   const [selectedId, setSelectedId] = useState(doctors[0]?.id || '');
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [creatingNew, setCreatingNew] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [newDateInput, setNewDateInput] = useState('');
   const [closedDateInput, setClosedDateInput] = useState('');
 
   const activeDoc = doctors.find((d) => d.id === selectedId) || doctors[0] || null;
-  const [form, setForm] = useState(() => (activeDoc ? { ...activeDoc } : null));
+  const [form, setForm] = useState(() => hydrateDoctorForm(activeDoc));
+
+  useEffect(() => {
+    if (creatingNew) return;
+    const found = doctors.find((d) => d.id === selectedId) || doctors[0] || null;
+    if (found) {
+      if (found.id !== selectedId) setSelectedId(found.id);
+      setForm(hydrateDoctorForm(found));
+    } else {
+      setForm(null);
+    }
+  }, [doctors, selectedId, creatingNew]);
 
   const selectDoctor = (doc) => {
     setCreatingNew(false);
+    setConfirmDelete(false);
     setSelectedId(doc.id);
-    setForm({
-      ...doc,
-      chamberDays: Array.isArray(doc.chamberDays) ? [...doc.chamberDays] : [],
-      availableDates: Array.isArray(doc.availableDates) ? [...doc.availableDates] : [],
-      closedDates: Array.isArray(doc.closedDates) ? [...doc.closedDates] : [],
-    });
+    setForm(hydrateDoctorForm(doc));
   };
 
   const startNewDoctor = () => {
     setCreatingNew(true);
+    setConfirmDelete(false);
     setSelectedId('');
     setForm({
       name: '',
+      role: 'Visiting Specialist',
       specialty: '',
       qualifications: '',
+      filterTagsText: '',
       chamberDays: ['Sat', 'Mon', 'Wed'],
       chamberHours: '3:00 PM – 8:00 PM',
       availableDates: [],
@@ -44,10 +77,16 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
       scheduleNotice: 'Call +880 1780-800071 to confirm before travel',
       bio: '',
       portrait: '',
+      nameBn: '',
+      roleBn: '',
+      specialtyBn: '',
+      qualificationsBn: '',
+      bioBn: '',
+      scheduleNoticeBn: '',
     });
   };
 
-  const currentForm = form || (activeDoc ? { ...activeDoc } : null);
+  const currentForm = form || hydrateDoctorForm(activeDoc);
 
   const toggleDay = (day) => {
     if (!currentForm) return;
@@ -88,20 +127,22 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
     });
   };
 
-  const handlePortraitUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file || !currentForm) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const uploaded = await api.uploadAdminImage(reader.result);
-        setForm((prev) => ({ ...prev, portrait: uploaded.url }));
-        onNotify('Doctor portrait uploaded.');
-      } catch (err) {
-        onNotify(err.message || 'Portrait upload failed.', 'error');
-      }
-    };
-    reader.readAsDataURL(file);
+  const moveDoctor = async (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= doctors.length) return;
+    const orderedIds = doctors.map((d) => d.id);
+    const [moved] = orderedIds.splice(index, 1);
+    orderedIds.splice(targetIndex, 0, moved);
+    setReordering(true);
+    try {
+      await api.reorderAdminDoctors(orderedIds);
+      await onRefresh();
+      onNotify('Doctor display order updated.');
+    } catch (err) {
+      onNotify(err.message || 'Failed to reorder doctors.', 'error');
+    } finally {
+      setReordering(false);
+    }
   };
 
   const handleSave = async (e) => {
@@ -109,21 +150,49 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
     if (!currentForm) return;
     setSaving(true);
     try {
+      const filterTags = String(currentForm.filterTagsText || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      const payload = {
+        ...currentForm,
+        filterTags,
+      };
+      delete payload.filterTagsText;
+
       if (creatingNew) {
-        const created = await api.createAdminDoctor(currentForm);
+        const created = await api.createAdminDoctor(payload);
         await onRefresh();
         setCreatingNew(false);
         setSelectedId(created.id);
-        setForm(created);
+        setForm(hydrateDoctorForm(created));
         onNotify(`Added ${created.name} to the specialist directory.`);
       } else {
-        const updated = await api.updateAdminDoctor(currentForm.id, currentForm);
+        const updated = await api.updateAdminDoctor(currentForm.id, payload);
         await onRefresh();
-        setForm(updated);
-        onNotify(`Updated schedule & chamber dates for ${updated.name}.`);
+        setForm(hydrateDoctorForm(updated));
+        onNotify(`Updated profile & chamber schedule for ${updated.name}.`);
       }
     } catch (err) {
       onNotify(err.message || 'Failed to save doctor settings.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (creatingNew || !currentForm?.id) return;
+    setSaving(true);
+    try {
+      const removedName = currentForm.name;
+      await api.deleteAdminDoctor(currentForm.id);
+      setConfirmDelete(false);
+      setSelectedId('');
+      await onRefresh();
+      onNotify(`Removed ${removedName} from the specialist directory.`);
+    } catch (err) {
+      onNotify(err.message || 'Failed to remove doctor.', 'error');
     } finally {
       setSaving(false);
     }
@@ -139,6 +208,8 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
     );
   });
 
+  const canReorder = !search.trim() && !reordering;
+
   return (
     <div className="admin-split-grid">
       {/* Left Column: Doctor Directory List */}
@@ -146,7 +217,7 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
         <div className="admin-panel-head">
           <div>
             <h3>Specialists ({doctors.length})</h3>
-            <p>Select a doctor to edit weekly days, hours, or specific dates</p>
+            <p>Select a doctor to edit profile, portrait, chamber schedule, or use ↑/↓ to reorder</p>
           </div>
           <button type="button" className="btn btn-primary admin-btn-sm" onClick={startNewDoctor}>
             + Add Doctor
@@ -162,32 +233,71 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
         />
 
         <div className="admin-list-scroll">
-          {filteredDoctors.map((doc) => {
+          {filteredDoctors.map((doc, idx) => {
             const isSelected = !creatingNew && currentForm?.id === doc.id;
             return (
-              <button
+              <div
                 key={doc.id}
-                type="button"
                 className={`admin-list-item ${isSelected ? 'active' : ''}`}
-                onClick={() => selectDoctor(doc)}
+                style={{ cursor: 'default', gap: 10 }}
               >
-                <div className="admin-list-item-main">
-                  <strong>{doc.name}</strong>
-                  <span>{doc.specialty}</span>
-                  <span className="admin-list-item-sub tabular-nums">
-                    {(doc.chamberDays || []).join(', ') || 'By appointment'} · {doc.chamberHours}
+                <button
+                  type="button"
+                  onClick={() => selectDoctor(doc)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    textAlign: 'left',
+                    background: 'transparent',
+                    border: 0,
+                    padding: 0,
+                    cursor: 'pointer',
+                    color: 'inherit',
+                    font: 'inherit',
+                  }}
+                >
+                  <div className="admin-list-item-main">
+                    <strong>{doc.name}</strong>
+                    <span>{doc.specialty}</span>
+                    <span className="admin-list-item-sub tabular-nums">
+                      {(doc.chamberDays || []).join(', ') || 'By appointment'} · {doc.chamberHours}
+                    </span>
+                  </div>
+                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+                  <span className={`admin-status-text status-${(doc.status || 'Active').toLowerCase().replace(/\s+/g, '-')}`}>
+                    {doc.status || 'Active'}
                   </span>
+                  {!search.trim() && (
+                    <div className="admin-row-actions">
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        disabled={!canReorder || idx === 0}
+                        onClick={() => moveDoctor(idx, -1)}
+                        aria-label={`Move ${doc.name} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        disabled={!canReorder || idx === doctors.length - 1}
+                        onClick={() => moveDoctor(idx, 1)}
+                        aria-label={`Move ${doc.name} down`}
+                      >
+                        ↓
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <span className={`admin-status-text status-${(doc.status || 'Active').toLowerCase().replace(/\s+/g, '-')}`}>
-                  {doc.status || 'Active'}
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>
       </div>
 
-      {/* Right Column: Schedule & Date Editor */}
+      {/* Right Column: Full Profile, Portrait, Schedule & Date Editor */}
       {currentForm && (
         <form className="admin-panel-card" onSubmit={handleSave}>
           <div className="admin-panel-head">
@@ -195,13 +305,47 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
               <h3>{creatingNew ? 'Add New Visiting Specialist' : currentForm.name}</h3>
               <p>
                 {creatingNew
-                  ? 'Create a new doctor profile with weekly chamber schedule'
-                  : 'Updates go live immediately on Find a Doctor and booking pages'}
+                  ? 'Create a new doctor profile with portrait and weekly chamber schedule'
+                  : 'Updates go live immediately on Home, Find a Doctor, and booking pages'}
               </p>
             </div>
-            <button type="submit" className="btn btn-primary admin-btn-sm" disabled={saving}>
-              {saving ? 'Saving...' : creatingNew ? 'Create Doctor' : 'Save Schedule'}
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              {!creatingNew && !confirmDelete && (
+                <button
+                  type="button"
+                  className="btn btn-outline admin-btn-sm"
+                  style={{ color: '#dc2626', borderColor: 'rgba(220,38,38,0.28)' }}
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={saving}
+                >
+                  Delete
+                </button>
+              )}
+              {!creatingNew && confirmDelete && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-outline admin-btn-sm"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={saving}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline admin-btn-sm"
+                    style={{ background: '#dc2626', color: '#fff', borderColor: '#dc2626' }}
+                    onClick={handleDelete}
+                    disabled={saving}
+                  >
+                    Confirm Delete
+                  </button>
+                </>
+              )}
+              <button type="submit" className="btn btn-primary admin-btn-sm" disabled={saving}>
+                {saving ? 'Saving...' : creatingNew ? 'Create Doctor' : 'Save Profile & Schedule'}
+              </button>
+            </div>
           </div>
 
           <div className="admin-form-grid-2">
@@ -228,6 +372,17 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
             </label>
 
             <label className="admin-field">
+              <span>Role / Designation</span>
+              <input
+                type="text"
+                className="input"
+                value={currentForm.role || ''}
+                onChange={(e) => setForm({ ...currentForm, role: e.target.value })}
+                placeholder="e.g. Senior Consultant, Visiting Specialist"
+              />
+            </label>
+
+            <label className="admin-field">
               <span>Qualifications</span>
               <input
                 type="text"
@@ -248,6 +403,49 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
                 placeholder="e.g. 3:00 PM – 8:00 PM"
               />
             </label>
+
+            <label className="admin-field">
+              <span>Department Filter Tags (comma-separated)</span>
+              <input
+                type="text"
+                className="input"
+                value={currentForm.filterTagsText || ''}
+                onChange={(e) => setForm({ ...currentForm, filterTagsText: e.target.value })}
+                placeholder="e.g. Medicine, Cardiology, Diabetes"
+              />
+            </label>
+          </div>
+
+          <label className="admin-field">
+            <span>Doctor Biography &amp; Clinical Focus</span>
+            <textarea
+              className="textarea"
+              rows={3}
+              value={currentForm.bio || ''}
+              onChange={(e) => setForm({ ...currentForm, bio: e.target.value })}
+              placeholder="Clinical experience, sub-specialties, and hospital affiliation..."
+            />
+          </label>
+
+          {/* Doctor Portrait Photo */}
+          <div>
+            <AdminImageField
+              label="Doctor Portrait Photograph"
+              value={currentForm.portrait || ''}
+              onChange={(url) => setForm((prev) => ({ ...prev, portrait: url }))}
+              onNotify={onNotify}
+            />
+            {currentForm.portrait && (
+              <div style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className="admin-text-btn"
+                  onClick={() => setForm((prev) => ({ ...prev, portrait: '' }))}
+                >
+                  Clear Portrait (Use Initials Monogram)
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Weekly Chamber Days */}
@@ -381,19 +579,79 @@ export default function AdminDoctorsPanel({ doctors, onRefresh, onNotify }) {
             />
           </label>
 
-          <div className="admin-form-grid-2" style={{ alignItems: 'center' }}>
-            <label className="admin-field">
-              <span>Upload / Replace Portrait (PNG/JPG/WEBP)</span>
-              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handlePortraitUpload} />
-            </label>
+          <label className="admin-checkbox-row">
+            <input
+              type="checkbox"
+              checked={Boolean(currentForm.featured)}
+              onChange={(e) => setForm({ ...currentForm, featured: e.target.checked })}
+            />
+            <span>Feature this specialist on Home Page</span>
+          </label>
 
-            <label className="admin-checkbox-row">
-              <input
-                type="checkbox"
-                checked={Boolean(currentForm.featured)}
-                onChange={(e) => setForm({ ...currentForm, featured: e.target.checked })}
+          {/* Optional Bangla Overrides */}
+          <div className="admin-section-block" style={{ marginTop: 4 }}>
+            <h4>Optional Bangla Translation Overrides (বাংলা — ঐচ্ছিক)</h4>
+            <div className="admin-form-grid-2">
+              <label className="admin-field">
+                <span>Doctor Name (বাংলা)</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={currentForm.nameBn || ''}
+                  onChange={(e) => setForm({ ...currentForm, nameBn: e.target.value })}
+                  placeholder="ঐচ্ছিক — ফাঁকা রাখলে ইংরেজি নাম দেখাবে"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Specialty (বাংলা)</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={currentForm.specialtyBn || ''}
+                  onChange={(e) => setForm({ ...currentForm, specialtyBn: e.target.value })}
+                  placeholder="যেমন: হৃদরোগ ও মেডিসিন বিশেষজ্ঞ"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Role / Designation (বাংলা)</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={currentForm.roleBn || ''}
+                  onChange={(e) => setForm({ ...currentForm, roleBn: e.target.value })}
+                  placeholder="যেমন: বিশেষজ্ঞ চিকিৎসক"
+                />
+              </label>
+              <label className="admin-field">
+                <span>Qualifications (বাংলা)</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={currentForm.qualificationsBn || ''}
+                  onChange={(e) => setForm({ ...currentForm, qualificationsBn: e.target.value })}
+                  placeholder="ডিগ্রি ও যোগ্যতা (বাংলায়)"
+                />
+              </label>
+            </div>
+            <label className="admin-field">
+              <span>Doctor Biography (বাংলা)</span>
+              <textarea
+                className="textarea"
+                rows={2}
+                value={currentForm.bioBn || ''}
+                onChange={(e) => setForm({ ...currentForm, bioBn: e.target.value })}
+                placeholder="ডাক্তারের পরিচিতি ও অভিজ্ঞতা (বাংলায়)"
               />
-              <span>Feature this specialist on Home Page</span>
+            </label>
+            <label className="admin-field">
+              <span>Schedule Notice Line (বাংলা)</span>
+              <input
+                type="text"
+                className="input"
+                value={currentForm.scheduleNoticeBn || ''}
+                onChange={(e) => setForm({ ...currentForm, scheduleNoticeBn: e.target.value })}
+                placeholder="রওনা দেওয়ার আগে সিরিয়াল নিশ্চিত করতে কল করুন"
+              />
             </label>
           </div>
         </form>

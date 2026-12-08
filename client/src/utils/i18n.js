@@ -157,6 +157,9 @@ export function localizeSpecialtyName(specialty, lang = 'en') {
     return SPECIALTY_NAME_MAP_BN[specialty] || SPECIALTY_MAP_BN[specialty]?.name || specialty;
   }
   if (!specialty) return '';
+  if (typeof specialty.nameBn === 'string' && specialty.nameBn.trim()) {
+    return specialty.nameBn.trim();
+  }
   return (
     SPECIALTY_MAP_BN[specialty.slug]?.name ||
     SPECIALTY_NAME_MAP_BN[specialty.name] ||
@@ -166,9 +169,12 @@ export function localizeSpecialtyName(specialty, lang = 'en') {
 }
 
 export function localizeSpecialtyDesc(specialty, lang = 'en') {
-  if (lang !== 'bn') return specialty?.shortDesc || specialty?.description || '';
+  if (lang !== 'bn') return specialty?.shortDesc || specialty?.summary || specialty?.description || '';
   if (!specialty) return '';
-  return SPECIALTY_MAP_BN[specialty.slug]?.shortDesc || specialty.shortDesc || specialty.description || '';
+  if (typeof specialty.summaryBn === 'string' && specialty.summaryBn.trim()) {
+    return specialty.summaryBn.trim();
+  }
+  return SPECIALTY_MAP_BN[specialty.slug]?.shortDesc || specialty.shortDesc || specialty.summary || specialty.description || '';
 }
 
 const SERVICE_MAP_BN = {
@@ -204,11 +210,17 @@ const SERVICE_MAP_BN = {
 
 export function localizeServiceName(service, lang = 'en') {
   if (lang !== 'bn') return service?.name || '';
+  if (typeof service?.nameBn === 'string' && service.nameBn.trim()) {
+    return service.nameBn.trim();
+  }
   return SERVICE_MAP_BN[service?.slug]?.name || service?.name || '';
 }
 
 export function localizeServiceSummary(service, lang = 'en') {
   if (lang !== 'bn') return service?.summary || '';
+  if (typeof service?.summaryBn === 'string' && service.summaryBn.trim()) {
+    return service.summaryBn.trim();
+  }
   return SERVICE_MAP_BN[service?.slug]?.summary || service?.summary || '';
 }
 

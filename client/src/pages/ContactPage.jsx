@@ -3,10 +3,10 @@ import { api } from '../api.js';
 import HospitalLocationCard from '../components/HospitalLocationCard.jsx';
 import Reveal from '../components/Reveal.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 
 export default function ContactPage() {
-  const { L } = useLanguage();
+  const { lang, L } = useLanguage();
   const { content } = useSiteContent();
   const contact = content.contactPage;
   const [name, setName] = useState('');
@@ -40,16 +40,15 @@ export default function ContactPage() {
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="eyebrow-row">
             <span className="eyebrow-rule" />
-            <p className="eyebrow">{L(contact.heroEyebrow, 'যোগাযোগ ও অবস্থান')}</p>
+            <p className="eyebrow">
+              {pickSiteText(lang, contact.heroEyebrow, contact.heroEyebrowBn)}
+            </p>
           </div>
           <h1 className="page-hero-title">
-            {L(contact.heroTitle, 'অ্যাপয়েন্টমেন্ট, জরুরি বিভাগ বা যেকোনো তথ্যের জন্য যোগাযোগ করুন।')}
+            {pickSiteText(lang, contact.heroTitle, contact.heroTitleBn)}
           </h1>
           <p className="section-lead" style={{ maxWidth: 680 }}>
-            {L(
-              contact.heroDescription,
-              'ডাক্তারের চেম্বারের সময়, রোগ নির্ণয় সেবা, রিপোর্ট বা জরুরি চিকিৎসাসেবা জানতে সরাসরি ফোন করুন অথবা বার্তা পাঠান।'
-            )}
+            {pickSiteText(lang, contact.heroDescription, contact.heroDescriptionBn)}
           </p>
         </div>
       </section>
@@ -75,7 +74,7 @@ export default function ContactPage() {
           <Reveal direction="left">
             <div className="card" style={{ padding: 26, gap: 16, height: '100%' }}>
               <h2 style={{ margin: 0, fontSize: 28, color: 'var(--navy-deep)' }}>
-                {L(contact.phoneCardTitle, 'সরাসরি যোগাযোগ ও হটলাইন')}
+                {pickSiteText(lang, contact.phoneCardTitle, contact.phoneCardTitleBn)}
               </h2>
               <div>
                 <p className="eyebrow">{L('Appointments', 'অ্যাপয়েন্টমেন্ট')}</p>
@@ -104,7 +103,7 @@ export default function ContactPage() {
               <div>
                 <p className="eyebrow">{L('Hours', 'সেবার সময়')}</p>
                 <p style={{ margin: '4px 0 0', fontSize: 16.5, color: 'var(--berry)', fontWeight: 600 }}>
-                  {L(contact.hoursText, '২৪ ঘণ্টা খোলা · সপ্তাহে ৭ দিন (জরুরি বিভাগ ও ফার্মেসি)')}
+                  {pickSiteText(lang, contact.hoursText, contact.hoursTextBn)}
                 </p>
               </div>
             </div>
@@ -113,7 +112,7 @@ export default function ContactPage() {
           <Reveal direction="right" delay={100}>
             <form className="card" style={{ padding: 26, gap: 16, height: '100%' }} onSubmit={handleSubmit}>
               <h2 style={{ margin: 0, fontSize: 28, color: 'var(--navy-deep)' }}>
-                {L(contact.formCardTitle, 'আমাদের বার্তা পাঠান')}
+                {pickSiteText(lang, contact.formCardTitle, contact.formCardTitleBn)}
               </h2>
 
               {submitted ? (

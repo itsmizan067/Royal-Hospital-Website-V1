@@ -6,9 +6,13 @@ const EMPTY_FORM = {
   kind: 'service',
   slug: '',
   name: '',
+  nameBn: '',
   category: 'Diagnostics',
+  categoryBn: '',
   filterTag: 'Medicine',
+  filterTagBn: '',
   summary: '',
+  summaryBn: '',
   image: '/assets/gallery/pathology-lab.jpg',
   imageAlt: '',
   pointsText: '',
@@ -21,6 +25,8 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
   const [selectedSlug, setSelectedSlug] = useState(services[0]?.slug || '');
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const activeList = kindFilter === 'specialty' ? specialties : services;
   const filteredList = activeList.filter((item) => {
@@ -37,14 +43,19 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
     if (!item) return;
     const bullets = kind === 'specialty' ? item.highlights || [] : item.details || [];
     setMode('edit');
+    setConfirmDelete(false);
     setSelectedSlug(item.slug);
     setForm({
       kind,
       slug: item.slug,
       name: item.name || '',
+      nameBn: item.nameBn || '',
       category: item.category || 'Hospital Care',
+      categoryBn: item.categoryBn || '',
       filterTag: item.filterTag || 'Medicine',
+      filterTagBn: item.filterTagBn || '',
       summary: item.summary || '',
+      summaryBn: item.summaryBn || '',
       image: item.image || '/assets/diagnostics-photo.png',
       imageAlt: item.imageAlt || item.name || '',
       pointsText: bullets.join('\n'),
@@ -62,6 +73,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
 
   const startCreate = () => {
     setMode('create');
+    setConfirmDelete(false);
     setSelectedSlug('');
     setForm({
       ...EMPTY_FORM,
@@ -71,6 +83,28 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
           ? '/assets/services/cardiology.jpg'
           : '/assets/gallery/ultrasound-chamber.jpg',
     });
+  };
+
+  const moveItem = async (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= activeList.length) return;
+    const orderedSlugs = activeList.map((item) => item.slug);
+    const [moved] = orderedSlugs.splice(index, 1);
+    orderedSlugs.splice(targetIndex, 0, moved);
+    setReordering(true);
+    try {
+      await api.reorderAdminServices(kindFilter, orderedSlugs);
+      await onRefresh();
+      onNotify(
+        kindFilter === 'specialty'
+          ? 'Medical specialties display order updated.'
+          : 'Hospital services display order updated.'
+      );
+    } catch (err) {
+      onNotify(err.message || 'Failed to reorder items.', 'error');
+    } finally {
+      setReordering(false);
+    }
   };
 
   const handleSave = async (e) => {
@@ -90,12 +124,22 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
       const payload = {
         kind: form.kind,
         name: form.name.trim(),
+        nameBn: form.nameBn.trim(),
         summary: form.summary.trim(),
+        summaryBn: form.summaryBn.trim(),
         image: form.image.trim(),
         imageAlt: form.imageAlt.trim() || form.name.trim(),
         ...(form.kind === 'specialty'
-          ? { filterTag: form.filterTag.trim() || form.name.trim(), highlights: points }
-          : { category: form.category.trim() || 'Hospital Care', details: points }),
+          ? {
+              filterTag: form.filterTag.trim() || form.name.trim(),
+              filterTagBn: form.filterTagBn.trim(),
+              highlights: points,
+            }
+          : {
+              category: form.category.trim() || 'Hospital Care',
+              categoryBn: form.categoryBn.trim(),
+              details: points,
+            }),
       };
 
       if (mode === 'create') {
@@ -122,6 +166,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
     try {
       await api.deleteAdminService(form.kind, form.slug);
       onNotify(`Removed "${form.name}" from Care & Services.`);
+      setConfirmDelete(false);
       setSelectedSlug('');
       await onRefresh();
     } catch (err) {
@@ -131,6 +176,8 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
     }
   };
 
+  const canReorder = !search.trim() && !reordering;
+
   return (
     <div className="admin-split-grid">
       {/* Left List */}
@@ -138,7 +185,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
         <div className="admin-panel-head">
           <div>
             <h3>Care &amp; Services Cards ({services.length + specialties.length})</h3>
-            <p>Change any service or specialty card image, title, description, and highlights</p>
+            <p>Change any service or specialty card image, title, Bangla text, and display order</p>
           </div>
           <button type="button" className="btn btn-primary admin-btn-sm" onClick={startCreate}>
             + Add Card
@@ -154,6 +201,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
             onClick={() => {
               setKindFilter('service');
               setMode('edit');
+              setConfirmDelete(false);
               setSelectedSlug('');
             }}
           >
@@ -167,6 +215,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
             onClick={() => {
               setKindFilter('specialty');
               setMode('edit');
+              setConfirmDelete(false);
               setSelectedSlug('');
             }}
           >
@@ -183,29 +232,74 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
         />
 
         <div className="admin-list-scroll">
-          {filteredList.map((item) => {
+          {filteredList.map((item, idx) => {
             const active = mode === 'edit' && selectedSlug === item.slug;
             return (
-              <button
+              <div
                 key={item.slug}
-                type="button"
-                className={`admin-media-row admin-media-row-btn ${active ? 'active' : ''}`}
-                onClick={() => hydrateItem(item, kindFilter)}
+                className={`admin-media-row ${active ? 'active' : ''}`}
               >
-                <img
-                  src={item.image || '/assets/diagnostics-photo.png'}
-                  alt={item.name}
-                  className="admin-media-thumb"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="admin-media-info">
-                  <strong>{item.name}</strong>
-                  <span>{item.category || item.filterTag}</span>
+                <button
+                  type="button"
+                  onClick={() => hydrateItem(item, kindFilter)}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    textAlign: 'left',
+                    background: 'transparent',
+                    border: 0,
+                    padding: 0,
+                    cursor: 'pointer',
+                    color: 'inherit',
+                    font: 'inherit',
+                  }}
+                >
+                  <img
+                    src={item.image || '/assets/diagnostics-photo.png'}
+                    alt={item.name}
+                    className="admin-media-thumb"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="admin-media-info">
+                    <strong>{item.name}</strong>
+                    <span>{item.category || item.filterTag}</span>
+                  </div>
+                </button>
+                <div className="admin-row-actions">
+                  {!search.trim() && (
+                    <>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        disabled={!canReorder || idx === 0}
+                        onClick={() => moveItem(idx, -1)}
+                        aria-label={`Move ${item.name} up`}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        disabled={!canReorder || idx === activeList.length - 1}
+                        onClick={() => moveItem(idx, 1)}
+                        aria-label={`Move ${item.name} down`}
+                      >
+                        ↓
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="admin-text-btn"
+                    onClick={() => hydrateItem(item, kindFilter)}
+                  >
+                    Edit
+                  </button>
                 </div>
-                <span className="admin-text-btn" aria-hidden="true">
-                  Edit
-                </span>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -222,17 +316,38 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
             </h3>
             <p>Updates go live immediately on Care &amp; Services and detail pages</p>
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {mode === 'edit' && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {mode === 'edit' && !confirmDelete && (
               <button
                 type="button"
                 className="btn btn-outline admin-btn-sm"
                 style={{ color: '#dc2626', borderColor: 'rgba(220,38,38,0.28)' }}
-                onClick={handleDelete}
+                onClick={() => setConfirmDelete(true)}
                 disabled={saving}
               >
                 Delete
               </button>
+            )}
+            {mode === 'edit' && confirmDelete && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-outline admin-btn-sm"
+                  onClick={() => setConfirmDelete(false)}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline admin-btn-sm"
+                  style={{ background: '#dc2626', color: '#fff', borderColor: '#dc2626' }}
+                  onClick={handleDelete}
+                  disabled={saving}
+                >
+                  Confirm Delete
+                </button>
+              </>
             )}
             <button type="submit" className="btn btn-primary admin-btn-sm" disabled={saving}>
               {saving ? 'Saving...' : mode === 'create' ? 'Create Card' : 'Save Changes'}
@@ -256,7 +371,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
 
         <div className="admin-form-grid-2">
           <label className="admin-field">
-            <span>Card Title *</span>
+            <span>Card Title (EN) *</span>
             <input
               type="text"
               className="input"
@@ -269,7 +384,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
 
           {form.kind === 'specialty' ? (
             <label className="admin-field">
-              <span>Specialty Kicker / Filter Tag</span>
+              <span>Specialty Kicker / Filter Tag (EN)</span>
               <input
                 type="text"
                 className="input"
@@ -280,7 +395,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
             </label>
           ) : (
             <label className="admin-field">
-              <span>Service Category Label</span>
+              <span>Service Category Label (EN)</span>
               <input
                 type="text"
                 className="input"
@@ -293,7 +408,7 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
         </div>
 
         <label className="admin-field">
-          <span>Card Description / Summary</span>
+          <span>Card Description / Summary (EN)</span>
           <textarea
             className="textarea"
             rows={3}
@@ -335,6 +450,55 @@ export default function AdminServicesPanel({ services = [], specialties = [], on
             placeholder="One key offering per line..."
           />
         </label>
+
+        <div className="admin-section-block" style={{ marginTop: 4 }}>
+          <h4>Optional Bangla Overrides (বাংলা — ঐচ্ছিক)</h4>
+          <div className="admin-form-grid-2">
+            <label className="admin-field">
+              <span>Card Title (বাংলা)</span>
+              <input
+                type="text"
+                className="input"
+                value={form.nameBn}
+                onChange={(e) => setForm((f) => ({ ...f, nameBn: e.target.value }))}
+                placeholder="যেমন: প্যাথলজি ও Laboratory"
+              />
+            </label>
+            {form.kind === 'specialty' ? (
+              <label className="admin-field">
+                <span>Specialty Kicker (বাংলা)</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={form.filterTagBn}
+                  onChange={(e) => setForm((f) => ({ ...f, filterTagBn: e.target.value }))}
+                  placeholder="যেমন: হৃদরোগ ডিপার্টমেন্ট"
+                />
+              </label>
+            ) : (
+              <label className="admin-field">
+                <span>Service Category (বাংলা)</span>
+                <input
+                  type="text"
+                  className="input"
+                  value={form.categoryBn}
+                  onChange={(e) => setForm((f) => ({ ...f, categoryBn: e.target.value }))}
+                  placeholder="যেমন: রোগ নির্ণয় সেবা"
+                />
+              </label>
+            )}
+          </div>
+          <label className="admin-field">
+            <span>Card Description / Summary (বাংলা)</span>
+            <textarea
+              className="textarea"
+              rows={2}
+              value={form.summaryBn}
+              onChange={(e) => setForm((f) => ({ ...f, summaryBn: e.target.value }))}
+              placeholder="ঐচ্ছিক বাংলা বিবরণ..."
+            />
+          </label>
+        </div>
       </form>
     </div>
   );

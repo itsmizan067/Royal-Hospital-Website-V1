@@ -77,7 +77,9 @@ export default function ServiceDetailPage() {
 
           <div className="service-detail-body">
             <p className="eyebrow">
-              {L(item.category || item.filterTag, item.category ? 'রোগ নির্ণয় সেবা' : 'ডিপার্টমেন্ট')}
+              {lang === 'bn' && (item.categoryBn || item.filterTagBn)
+                ? item.categoryBn || item.filterTagBn
+                : L(item.category || item.filterTag, item.category ? 'রোগ নির্ণয় সেবা' : 'ডিপার্টমেন্ট')}
             </p>
             <h1 style={{ margin: 0, fontSize: 'clamp(1.85rem, 3.2vw, 2.65rem)', lineHeight: 1.15 }}>
               {localizedTitle}

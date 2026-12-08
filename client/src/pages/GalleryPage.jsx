@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { useSiteContent, pickSiteText } from '../context/SiteContentContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 
 const CATEGORIES = [
@@ -26,7 +26,7 @@ function localizeCat(cat, lang) {
   return found ? found.bn : cat;
 }
 
-function DoctorPosterTile({ item, onOpen }) {
+function DoctorPosterTile({ item, onOpen, hotline = '+880 1780-800071' }) {
   const { L } = useLanguage();
   const meta = item.posterMeta || {};
   const accentClass = meta.accent === 'berry' ? 'gallery-poster-berry' : 'gallery-poster-sapphire';
@@ -75,7 +75,7 @@ function DoctorPosterTile({ item, onOpen }) {
 
         <div className="gallery-poster-footer">
           <span className="gallery-poster-hotline tabular-nums">
-            {L('Desk: +880 1780-800071', 'ডেস্ক: +880 1780-800071')}
+            {L(`Desk: ${hotline}`, `ডেস্ক: ${hotline}`)}
           </span>
           <div className="gallery-poster-actions">
             <button
@@ -151,14 +151,16 @@ export default function GalleryPage() {
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="eyebrow-row">
             <span className="eyebrow-rule" />
-            <p className="eyebrow">{L(galleryCopy.heroEyebrow, 'ফটো গ্যালারি')}</p>
+            <p className="eyebrow">{pickSiteText(lang, galleryCopy.heroEyebrow, galleryCopy.heroEyebrowBn, 'ফটো গ্যালারি')}</p>
           </div>
           <h1 className="page-hero-title">
-            {L(galleryCopy.heroTitle, 'হাসপাতালের পরিবেশ, রোগ নির্ণয় সেবা ও নতুন ডাক্তার পরিচিতি')}
+            {pickSiteText(lang, galleryCopy.heroTitle, galleryCopy.heroTitleBn, 'হাসপাতালের পরিবেশ, রোগ নির্ণয় সেবা ও নতুন ডাক্তার পরিচিতি')}
           </h1>
           <p className="section-lead" style={{ maxWidth: 660 }}>
-            {L(
+            {pickSiteText(
+              lang,
               galleryCopy.heroDescription,
+              galleryCopy.heroDescriptionBn,
               'আমাদের আধুনিক Laboratory, ৪ডি আল্ট্রাসাউন্ড, রোগী সেবা এবং নতুন যোগদানকারী বিশেষজ্ঞ চিকিৎসকদের পোস্টার এক নজরে দেখুন।'
             )}
           </p>
@@ -219,6 +221,7 @@ export default function GalleryPage() {
                     <DoctorPosterTile
                       key={item.id}
                       item={item}
+                      hotline={content.contactPage?.phoneAppointments || '+880 1780-800071'}
                       onOpen={() => setActiveIndex(idx)}
                     />
                   );
@@ -300,7 +303,11 @@ export default function GalleryPage() {
 
               {activeItem.type === 'poster' ? (
                 <div className="gallery-lightbox-poster-wrap">
-                  <DoctorPosterTile item={activeItem} onOpen={() => {}} />
+                  <DoctorPosterTile
+                    item={activeItem}
+                    hotline={content.contactPage?.phoneAppointments || '+880 1780-800071'}
+                    onOpen={() => {}}
+                  />
                 </div>
               ) : (
                 <img

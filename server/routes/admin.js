@@ -26,6 +26,7 @@ import {
   sanitizeImageUrl,
   slugify,
   sortGalleryItems,
+  sortOrderedItems,
   validateUploadedImageBase64,
 } from '../utils/cmsLogic.js';
 
@@ -212,15 +213,15 @@ router.get(
   async (req, res) => {
     try {
       const db = await readDb();
-      let doctors = db.doctors;
+      let doctors = sortOrderedItems(db.doctors);
 
       // Doctor role sees own assigned profile first; Department Manager sees department-scoped doctors if requested
       if (req.adminUser.role === 'doctor' && req.adminUser.doctorId) {
-        doctors = db.doctors.filter(
+        doctors = doctors.filter(
           (d) => d.id === req.adminUser.doctorId || d.slug === req.adminUser.doctorId
         );
       } else if (req.adminUser.role === 'department_manager' && req.adminUser.departmentId) {
-        doctors = db.doctors.filter((d) => doctorBelongsToDepartment(d, req.adminUser.departmentId));
+        doctors = doctors.filter((d) => doctorBelongsToDepartment(d, req.adminUser.departmentId));
       }
 
       res.json({ doctors, allDoctorsCount: db.doctors.length });
@@ -229,6 +230,43 @@ router.get(
     }
   }
 );
+
+router.put('/doctors/reorder', requirePermission('doctors.update'), async (req, res) => {
+  try {
+    const { orderedIds } = req.body || {};
+    if (!Array.isArray(orderedIds)) {
+      return res.status(400).json({ error: 'orderedIds array is required.' });
+    }
+
+    const db = await readDb();
+    const orderMap = new Map(orderedIds.map((id, idx) => [String(id), idx + 1]));
+    db.doctors = db.doctors.map((doc, idx) => ({
+      ...doc,
+      displayOrder: orderMap.has(doc.id)
+        ? orderMap.get(doc.id)
+        : Number.isFinite(Number(doc.displayOrder))
+          ? Number(doc.displayOrder)
+          : orderedIds.length + idx + 1,
+    }));
+
+    await writeDb(db);
+
+    logAdminActivity({
+      actorUserId: req.adminUser.id,
+      actorEmail: req.adminUser.email,
+      action: 'doctor.reordered',
+      module: 'doctors',
+      targetType: 'doctor_directory',
+      targetId: 'all',
+      metadata: { count: orderedIds.length },
+      req,
+    });
+
+    return res.json({ doctors: sortOrderedItems(db.doctors) });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Failed to reorder doctors.' });
+  }
+});
 
 router.post('/doctors', requirePermission('doctors.create'), async (req, res) => {
   try {
@@ -247,21 +285,43 @@ router.post('/doctors', requirePermission('doctors.create'), async (req, res) =>
 
     const scheduleFields = normalizeDoctorSchedule(body);
     const portrait = sanitizeImageUrl(body.portrait, '') || null;
-    const filterTags = Array.isArray(body.filterTags)
-      ? body.filterTags.map((t) => String(t).trim()).filter(Boolean)
-      : [specialty];
+    const rawTags = Array.isArray(body.filterTags)
+      ? body.filterTags
+      : typeof body.filterTags === 'string'
+        ? body.filterTags.split(',')
+        : [specialty];
+    const filterTags = rawTags.map((t) => String(t).trim()).filter(Boolean);
+    const maxOrder = db.doctors.reduce(
+      (max, d, idx) => Math.max(max, Number.isFinite(Number(d.displayOrder)) ? Number(d.displayOrder) : idx + 1),
+      0
+    );
 
     const newDoctor = {
       id: `doc-${crypto.randomUUID().slice(0, 8)}`,
       slug,
       name,
+      ...(typeof body.nameBn === 'string' && body.nameBn.trim() ? { nameBn: body.nameBn.trim() } : {}),
       role: String(body.role || 'Consultant').trim(),
+      ...(typeof body.roleBn === 'string' && body.roleBn.trim() ? { roleBn: body.roleBn.trim() } : {}),
       specialty,
+      ...(typeof body.specialtyBn === 'string' && body.specialtyBn.trim()
+        ? { specialtyBn: body.specialtyBn.trim() }
+        : {}),
       filterTags: filterTags.length ? filterTags : ['Medicine'],
       portrait,
       featured: Boolean(body.featured),
+      displayOrder: Number.isFinite(Number(body.displayOrder))
+        ? Math.max(1, Math.floor(Number(body.displayOrder)))
+        : maxOrder + 1,
       qualifications: String(body.qualifications || '').trim(),
+      ...(typeof body.qualificationsBn === 'string' && body.qualificationsBn.trim()
+        ? { qualificationsBn: body.qualificationsBn.trim() }
+        : {}),
       bio: String(body.bio || '').trim(),
+      ...(typeof body.bioBn === 'string' && body.bioBn.trim() ? { bioBn: body.bioBn.trim() } : {}),
+      ...(typeof body.scheduleNoticeBn === 'string' && body.scheduleNoticeBn.trim()
+        ? { scheduleNoticeBn: body.scheduleNoticeBn.trim() }
+        : {}),
       ...scheduleFields,
     };
 
@@ -314,19 +374,47 @@ router.put(
       const body = req.body || {};
       const scheduleFields = normalizeDoctorSchedule(body, existing);
 
+      const nextFilterTags =
+        body.filterTags !== undefined
+          ? (Array.isArray(body.filterTags)
+              ? body.filterTags
+              : String(body.filterTags || '').split(',')
+            )
+              .map((t) => String(t).trim())
+              .filter(Boolean)
+          : existing.filterTags;
+
       const updated = {
         ...existing,
         name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : existing.name,
+        nameBn: typeof body.nameBn === 'string' ? body.nameBn.trim() : existing.nameBn || '',
+        role: typeof body.role === 'string' && body.role.trim() ? body.role.trim() : existing.role || 'Consultant',
+        roleBn: typeof body.roleBn === 'string' ? body.roleBn.trim() : existing.roleBn || '',
         specialty:
           typeof body.specialty === 'string' && body.specialty.trim()
             ? body.specialty.trim()
             : existing.specialty,
+        specialtyBn:
+          typeof body.specialtyBn === 'string' ? body.specialtyBn.trim() : existing.specialtyBn || '',
+        filterTags: nextFilterTags && nextFilterTags.length ? nextFilterTags : existing.filterTags || ['Medicine'],
         qualifications:
           typeof body.qualifications === 'string'
             ? body.qualifications.trim()
             : existing.qualifications,
+        qualificationsBn:
+          typeof body.qualificationsBn === 'string'
+            ? body.qualificationsBn.trim()
+            : existing.qualificationsBn || '',
         bio: typeof body.bio === 'string' ? body.bio.trim() : existing.bio,
+        bioBn: typeof body.bioBn === 'string' ? body.bioBn.trim() : existing.bioBn || '',
+        scheduleNoticeBn:
+          typeof body.scheduleNoticeBn === 'string'
+            ? body.scheduleNoticeBn.trim()
+            : existing.scheduleNoticeBn || '',
         featured: body.featured !== undefined ? Boolean(body.featured) : existing.featured,
+        displayOrder: Number.isFinite(Number(body.displayOrder))
+          ? Math.max(1, Math.floor(Number(body.displayOrder)))
+          : existing.displayOrder,
         portrait:
           body.portrait !== undefined
             ? sanitizeImageUrl(body.portrait, '') || null
@@ -969,11 +1057,72 @@ router.get(
     try {
       const db = await readDb();
       res.json({
-        services: db.services,
-        specialties: db.specialties,
+        services: sortOrderedItems(db.services),
+        specialties: sortOrderedItems(db.specialties),
       });
     } catch {
       res.status(500).json({ error: 'Failed to load services and departments.' });
+    }
+  }
+);
+
+router.put(
+  '/services/:kind/reorder',
+  requireAnyPermission(['services.manage', 'departments.manage']),
+  async (req, res) => {
+    try {
+      const kind =
+        req.params.kind === 'specialty'
+          ? 'specialty'
+          : req.params.kind === 'service'
+            ? 'service'
+            : null;
+      if (!kind) {
+        return res.status(400).json({ error: 'Kind must be service or specialty.' });
+      }
+      const required = kind === 'specialty' ? 'departments.manage' : 'services.manage';
+      if (
+        !hasPermission(req.adminUser.permissions, required) &&
+        !hasPermission(req.adminUser.permissions, 'services.manage')
+      ) {
+        return res.status(403).json({ error: 'Access denied for this module.', code: 'FORBIDDEN' });
+      }
+
+      const { orderedSlugs } = req.body || {};
+      if (!Array.isArray(orderedSlugs)) {
+        return res.status(400).json({ error: 'orderedSlugs array is required.' });
+      }
+
+      const db = await readDb();
+      const listKey = kind === 'specialty' ? 'specialties' : 'services';
+      const orderMap = new Map(orderedSlugs.map((slug, idx) => [String(slug), idx + 1]));
+      db[listKey] = db[listKey].map((item, idx) => ({
+        ...item,
+        displayOrder: orderMap.has(item.slug)
+          ? orderMap.get(item.slug)
+          : Number.isFinite(Number(item.displayOrder))
+            ? Number(item.displayOrder)
+            : orderedSlugs.length + idx + 1,
+      }));
+
+      await writeDb(db);
+      logAdminActivity({
+        actorUserId: req.adminUser.id,
+        actorEmail: req.adminUser.email,
+        action: kind === 'specialty' ? 'department.reordered' : 'service.reordered',
+        module: kind === 'specialty' ? 'departments' : 'services',
+        targetType: kind,
+        targetId: 'all',
+        metadata: { count: orderedSlugs.length },
+        req,
+      });
+
+      return res.json({
+        services: sortOrderedItems(db.services),
+        specialties: sortOrderedItems(db.specialties),
+      });
+    } catch (err) {
+      return res.status(400).json({ error: err.message || 'Failed to reorder items.' });
     }
   }
 );
@@ -992,8 +1141,12 @@ router.post(
 
       const db = await readDb();
       const listKey = kind === 'specialty' ? 'specialties' : 'services';
+      const maxOrder = db[listKey].reduce(
+        (max, s, idx) => Math.max(max, Number.isFinite(Number(s.displayOrder)) ? Number(s.displayOrder) : idx + 1),
+        0
+      );
 
-      const item = normalizeServiceItem(body, kind);
+      const item = normalizeServiceItem({ displayOrder: maxOrder + 1, ...body }, kind);
       if (
         db.services.some((s) => s.slug === item.slug) ||
         db.specialties.some((s) => s.slug === item.slug)

@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import DoctorCard from '../components/DoctorCard.jsx';
 import Reveal from '../components/Reveal.jsx';
 import { WEEK_DAYS, DAY_FULL_NAMES } from '../utils/doctorSchedule.js';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 import { localizeDay } from '../utils/i18n.js';
 
@@ -36,6 +36,8 @@ export default function DoctorsPage() {
   const { content } = useSiteContent();
   const { lang, L } = useLanguage();
   const doctorsCopy = content.doctorsPage;
+  const phoneAppointments = content?.contactPage?.phoneAppointments || '+880 1780-800071';
+  const telHref = `tel:${String(phoneAppointments).replace(/[^+\d]/g, '')}`;
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSpecialty = searchParams.get('specialty') || 'All doctors';
   const initialDay = searchParams.get('day') || 'All';
@@ -115,16 +117,15 @@ export default function DoctorsPage() {
           <div className="doctors-hero-copy">
             <div className="eyebrow-row">
               <span className="eyebrow-rule" />
-              <p className="eyebrow">{L(doctorsCopy.heroEyebrow, 'ডাক্তার খুঁজুন')}</p>
+              <p className="eyebrow">
+                {pickSiteText(lang, doctorsCopy.heroEyebrow, doctorsCopy.heroEyebrowBn)}
+              </p>
             </div>
             <h1 className="page-hero-title doctors-hero-title">
-              {L(doctorsCopy.heroTitle, 'অভিজ্ঞ বিশেষজ্ঞ চিকিৎসক ও চেম্বারের সময়সূচি')}
+              {pickSiteText(lang, doctorsCopy.heroTitle, doctorsCopy.heroTitleBn)}
             </h1>
             <p className="section-lead doctors-hero-lead">
-              {L(
-                doctorsCopy.heroDescription,
-                'ডিপার্টমেন্ট বা চেম্বারের দিন অনুযায়ী আমাদের বিশেষজ্ঞ চিকিৎসক খুঁজুন এবং সরাসরি অ্যাপয়েন্টমেন্ট নিন।'
-              )}
+              {pickSiteText(lang, doctorsCopy.heroDescription, doctorsCopy.heroDescriptionBn)}
             </p>
           </div>
 
@@ -145,9 +146,9 @@ export default function DoctorsPage() {
                 <span>{L('Weekly Chambers', 'সাপ্তাহিক চেম্বার')}</span>
               </div>
             </div>
-            <a href="tel:+8801780800071" className="doctors-desk-link tabular-nums">
+            <a href={telHref} className="doctors-desk-link tabular-nums">
               <span>{L('Need help choosing? Desk:', 'সঠিক ডাক্তার বেছে নিতে সাহায্য দরকার?')}</span>
-              <strong>+880 1780-800071</strong>
+              <strong>{phoneAppointments}</strong>
             </a>
           </div>
         </div>
@@ -336,12 +337,13 @@ export default function DoctorsPage() {
 
           <div className="notice-box doctors-travel-notice">
             <strong style={{ fontSize: 14.5, color: 'var(--navy-deep)' }}>
-              {L(doctorsCopy.travelNoticeTitle, 'রওনা দেওয়ার আগে চেম্বারের সময় ও সিরিয়াল নিশ্চিত করুন')}
+              {pickSiteText(lang, doctorsCopy.travelNoticeTitle, doctorsCopy.travelNoticeTitleBn)}
             </strong>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: 'var(--slate-muted)' }}>
-              {L(
+              {pickSiteText(
+                lang,
                 doctorsCopy.travelNoticeDescription,
-                'ভিজিটিং বিশেষজ্ঞ চিকিৎসকদের চেম্বারের সময় জরুরি অপারেশন বা ছুটির কারণে পরিবর্তিত হতে পারে। দূর থেকে আসার আগে অনুগ্রহ করে রিসেপশনে কল করে কনফার্ম করুন।'
+                doctorsCopy.travelNoticeDescriptionBn
               )}
             </p>
           </div>
@@ -368,13 +370,10 @@ export default function DoctorsPage() {
         >
           <div>
             <h2 style={{ margin: '0 0 6px', fontSize: 30, color: '#ffffff' }}>
-              {L(doctorsCopy.ctaTitle, 'সহজেই বিশেষজ্ঞ চিকিৎসকের অ্যাপয়েন্টমেন্ট নিন')}
+              {pickSiteText(lang, doctorsCopy.ctaTitle, doctorsCopy.ctaTitleBn)}
             </h2>
             <p style={{ margin: 0, fontSize: 15.5, color: 'var(--ice-text)' }}>
-              {L(
-                doctorsCopy.ctaDescription,
-                'অনলাইনে সিরিয়ালের অনুরোধ পাঠান অথবা সরাসরি আমাদের অ্যাপয়েন্টমেন্ট ডেস্কে কল করুন।'
-              )}
+              {pickSiteText(lang, doctorsCopy.ctaDescription, doctorsCopy.ctaDescriptionBn)}
             </p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
@@ -384,8 +383,8 @@ export default function DoctorsPage() {
                 <span className="btn-arrow" aria-hidden="true">↗</span>
               </Link>
             </span>
-            <a href="tel:+8801780800071" className="btn btn-ghost-dark tabular-nums">
-              <span>{L('Call +880 1780-800071', 'কল করুন +880 1780-800071')}</span>
+            <a href={telHref} className="btn btn-ghost-dark tabular-nums">
+              <span>{L(`Call ${phoneAppointments}`, `কল করুন ${phoneAppointments}`)}</span>
             </a>
           </div>
         </div>

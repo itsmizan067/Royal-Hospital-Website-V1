@@ -7,7 +7,7 @@ import { useState } from 'react';
  * and "আল্ট্রাসাউন্ড এন্ড হসপিটাল" subtitle—so they converge smoothly
  * into one unified emblem on load and gently replay on hover.
  */
-export default function RoyalLogo({ height = 44, className = '', interactive = true }) {
+export default function RoyalLogo({ height = 44, className = '', interactive = true, loop = false }) {
   const [playKey, setPlayKey] = useState(0);
 
   const handleMouseEnter = () => {
@@ -19,9 +19,10 @@ export default function RoyalLogo({ height = 44, className = '', interactive = t
   return (
     <span
       key={playKey}
-      className={`royal-logo-animated ${className}`}
+      className={`royal-logo-animated ${loop ? 'royal-logo-loop' : ''} ${interactive ? 'is-interactive' : ''} ${className}`.trim()}
       style={{ height, width: Math.round(height * 2.05) }}
       onMouseEnter={handleMouseEnter}
+      data-logo-loop={loop ? 'true' : 'false'}
       aria-label="Royal Ultrasound & Hospital"
     >
       {/* Unified crisp base fades in right as pieces lock together to prevent subpixel seams */}

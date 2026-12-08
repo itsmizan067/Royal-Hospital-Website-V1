@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 import RoyalLogo from './RoyalLogo.jsx';
 import {
   IDLE_HIDE_DELAY_MS,
@@ -21,7 +22,16 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const { lang, toggleLang, L } = useLanguage();
+  const { content } = useSiteContent();
   const location = useLocation();
+  const phoneAppointments = content?.contactPage?.phoneAppointments || '+880 1780-800071';
+  const telHref = `tel:${String(phoneAppointments).replace(/[^+\d]/g, '')}`;
+  const utilityNotice = pickSiteText(
+    lang,
+    content?.header?.utilityNotice,
+    content?.header?.utilityNoticeBn,
+    '24/7 Hospital, Emergency & Pharmacy · Taherpur, Bagmara'
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [navState, setNavState] = useState({
     isScrolled: false,
@@ -155,17 +165,14 @@ export default function Navbar() {
     <>
       <div className="utility-bar">
         <div className="utility-bar-inner">
-          <span className="utility-bar-left">
-            {L(
-              '24/7 Hospital, Emergency & Pharmacy · Taherpur, Bagmara',
-              '২৪/৭ হাসপাতাল, জরুরি বিভাগ ও ফার্মেসি · তাহেরপুর, বাগমারা'
-            )}
-          </span>
+          <span className="utility-bar-left">{utilityNotice}</span>
           <div className="utility-right">
-            <span>
-              {L('Appointments', 'অ্যাপয়েন্টমেন্ট')}{' '}
-              <a href="tel:+8801780800071" className="utility-phone tabular-nums">
-                +880 1780-800071
+            <span className="utility-appointments">
+              <span className="utility-appointments-label">
+                {L('Appointments', 'অ্যাপয়েন্টমেন্ট')}
+              </span>{' '}
+              <a href={telHref} className="utility-phone tabular-nums">
+                {phoneAppointments}
               </a>
             </span>
             <span className="utility-sep" aria-hidden="true" />

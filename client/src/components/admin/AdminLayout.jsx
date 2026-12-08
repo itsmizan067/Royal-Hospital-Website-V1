@@ -154,6 +154,9 @@ export default function AdminLayout() {
             >
               {lang === 'bn' ? 'EN' : 'বাংলা'}
             </button>
+            <Link to="/" className="btn btn-outline admin-btn-sm">
+              {L('Public Website ↗', 'মূল ওয়েবসাইট ↗')}
+            </Link>
             <Link to={`${ADMIN_BASE_PATH}/account`} className="btn btn-outline admin-btn-sm">
               {L('Account Security', 'অ্যাকাউন্ট নিরাপত্তা')}
             </Link>

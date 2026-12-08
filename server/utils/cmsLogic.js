@@ -282,6 +282,43 @@ export function normalizeDoctorSchedule(input = {}, existing = {}) {
 }
 
 /**
+ * Strictly validates external link URLs (e.g. Google Maps, Facebook) to allow https:// only.
+ * Blocks javascript:, data:, http:, and malformed URLs.
+ */
+export function sanitizeExternalHttpsUrl(url, fallback = '') {
+  if (typeof url !== 'string') return fallback;
+  const trimmed = url.trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+/**
+ * Sorts CMS collections (doctors, services, specialties) by numeric displayOrder ascending,
+ * preserving original relative sequence for items without an explicit order.
+ */
+export function sortOrderedItems(items = []) {
+  return [...items]
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const hasA = Number.isFinite(Number(a.item?.displayOrder));
+      const hasB = Number.isFinite(Number(b.item?.displayOrder));
+      const orderA = hasA ? Number(a.item.displayOrder) : 10000 + a.idx;
+      const orderB = hasB ? Number(b.item.displayOrder) : 10000 + b.idx;
+      if (orderA !== orderB) return orderA - orderB;
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
+}
+
+/**
  * Validates and normalizes a Hospital Service or Medical Specialty card edited or added from Admin Panel.
  */
 export function normalizeServiceItem(input = {}, kind = 'service', existing = {}) {
@@ -294,10 +331,20 @@ export function normalizeServiceItem(input = {}, kind = 'service', existing = {}
     throw new Error('Service or specialty title is required.');
   }
 
+  const nameBn =
+    typeof input.nameBn === 'string'
+      ? input.nameBn.trim()
+      : existing.nameBn || '';
+
   const summary =
     typeof input.summary === 'string'
       ? input.summary.trim()
       : existing.summary || '';
+
+  const summaryBn =
+    typeof input.summaryBn === 'string'
+      ? input.summaryBn.trim()
+      : existing.summaryBn || '';
 
   const fallbackImage = isSpecialty ? '/assets/hero-photo.png' : '/assets/diagnostics-photo.png';
   const image =
@@ -325,6 +372,12 @@ export function normalizeServiceItem(input = {}, kind = 'service', existing = {}
         .map((p) => p.trim())
         .filter(Boolean);
 
+  const displayOrder = Number.isFinite(Number(input.displayOrder))
+    ? Math.max(1, Math.floor(Number(input.displayOrder)))
+    : Number.isFinite(Number(existing.displayOrder))
+      ? Math.max(1, Math.floor(Number(existing.displayOrder)))
+      : undefined;
+
   const slug = existing.slug || slugify(input.slug || name);
 
   if (isSpecialty) {
@@ -332,14 +385,22 @@ export function normalizeServiceItem(input = {}, kind = 'service', existing = {}
       typeof input.filterTag === 'string' && input.filterTag.trim()
         ? input.filterTag.trim()
         : existing.filterTag || name;
+    const filterTagBn =
+      typeof input.filterTagBn === 'string'
+        ? input.filterTagBn.trim()
+        : existing.filterTagBn || '';
     return {
       slug,
       name,
+      ...(nameBn ? { nameBn } : {}),
       filterTag,
+      ...(filterTagBn ? { filterTagBn } : {}),
       image,
       imageAlt,
       summary,
+      ...(summaryBn ? { summaryBn } : {}),
       highlights: points,
+      ...(displayOrder !== undefined ? { displayOrder } : {}),
     };
   }
 
@@ -347,15 +408,23 @@ export function normalizeServiceItem(input = {}, kind = 'service', existing = {}
     typeof input.category === 'string' && input.category.trim()
       ? input.category.trim()
       : existing.category || 'Hospital Care';
+  const categoryBn =
+    typeof input.categoryBn === 'string'
+      ? input.categoryBn.trim()
+      : existing.categoryBn || '';
 
   return {
     slug,
     name,
+    ...(nameBn ? { nameBn } : {}),
     category,
+    ...(categoryBn ? { categoryBn } : {}),
     image,
     imageAlt,
     summary,
+    ...(summaryBn ? { summaryBn } : {}),
     details: points,
+    ...(displayOrder !== undefined ? { displayOrder } : {}),
   };
 }
 
@@ -365,7 +434,7 @@ function isPlainObject(value) {
 
 /**
  * Safely deep-merges partial site-content updates onto a known default schema.
- * Rejects unknown keys, prevents prototype pollution, and sanitizes every image field.
+ * Rejects unknown keys, prevents prototype pollution, and sanitizes every image and external URL field.
  */
 export function mergeSiteContent(base, patch) {
   if (!isPlainObject(base)) return base;
@@ -384,8 +453,28 @@ export function mergeSiteContent(base, patch) {
     if (typeof baseVal === 'string') {
       if (key === 'image' || key.endsWith('Image')) {
         result[key] = sanitizeImageUrl(String(patchVal), baseVal);
+      } else if (key.endsWith('Url')) {
+        result[key] = sanitizeExternalHttpsUrl(String(patchVal), baseVal);
+      } else if (key === 'variant') {
+        result[key] = ['cerulean', 'berry'].includes(String(patchVal)) ? String(patchVal) : baseVal;
       } else {
         result[key] = typeof patchVal === 'string' ? patchVal.trim().slice(0, 1200) : baseVal;
+      }
+      continue;
+    }
+
+    if (typeof baseVal === 'number') {
+      const parsed = Number(patchVal);
+      if (Number.isFinite(parsed)) {
+        if (key === 'latitude') {
+          result[key] = parsed >= -90 && parsed <= 90 ? parsed : baseVal;
+        } else if (key === 'longitude') {
+          result[key] = parsed >= -180 && parsed <= 180 ? parsed : baseVal;
+        } else {
+          result[key] = parsed;
+        }
+      } else {
+        result[key] = baseVal;
       }
       continue;
     }
@@ -419,4 +508,5 @@ export function mergeSiteContent(base, patch) {
 
   return result;
 }
+
 

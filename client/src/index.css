@@ -577,6 +577,151 @@ html[lang='bn'] .admin-kv-list dt {
   }
 }
 
+/* Continuous GIF-like loop variant (same 4-piece choreography as navbar home logo) */
+.royal-logo-animated.is-interactive {
+  cursor: pointer;
+}
+
+.royal-logo-loop .royal-logo-unified {
+  animation: logoUnifiedLoop 4.8s ease-in-out infinite;
+}
+
+.royal-logo-loop .royal-logo-wordmark {
+  animation: logoWordmarkLoop 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.royal-logo-loop .royal-logo-probe {
+  animation: logoProbeLoop 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.royal-logo-loop .royal-logo-waves {
+  animation: logoWavesLoop 4.8s ease-in-out infinite;
+}
+
+.royal-logo-loop .royal-logo-subtitle {
+  animation: logoSubLoop 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.royal-logo-loop .royal-logo-sheen {
+  animation: logoSheenLoop 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes logoWordmarkLoop {
+  0%,
+  1% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.94);
+  }
+  16%,
+  24% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  29%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes logoProbeLoop {
+  0%,
+  3% {
+    opacity: 0;
+    transform: translate3d(10px, -14px, 0) scale(0.9);
+  }
+  18%,
+  24% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  29%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes logoWavesLoop {
+  0%,
+  7% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.72);
+  }
+  21% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  38% {
+    opacity: 0.55;
+    transform: scale(1.07) translateY(0.8px);
+  }
+  52% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  68% {
+    opacity: 0.55;
+    transform: scale(1.07) translateY(0.8px);
+  }
+  82% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes logoSubLoop {
+  0%,
+  5.5% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  20%,
+  24% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  29%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes logoUnifiedLoop {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  25%,
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes logoSheenLoop {
+  0%,
+  17% {
+    transform: translateX(-130%);
+  }
+  35%,
+  100% {
+    transform: translateX(130%);
+  }
+}
+
 /* =========================================================
    Scroll Reveal & Page Motion
    ========================================================= */
@@ -690,6 +835,15 @@ html[lang='bn'] .admin-kv-list dt {
   display: flex;
   align-items: center;
   gap: 14px;
+  flex-wrap: nowrap;
+}
+
+.utility-appointments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .utility-sep {
@@ -702,6 +856,8 @@ html[lang='bn'] .admin-kv-list dt {
 .utility-phone {
   color: #ffffff;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.15s ease;
 }
 
@@ -711,6 +867,8 @@ html[lang='bn'] .admin-kv-list dt {
 
 .utility-link {
   color: var(--ice-text);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: color 0.15s ease;
 }
 
@@ -1629,6 +1787,8 @@ html[lang='bn'] .admin-kv-list dt {
 
 .grid-3 > .reveal {
   display: flex;
+  min-width: 0;
+  width: 100%;
 }
 
 .grid-4 {
@@ -2066,6 +2226,8 @@ html[lang='bn'] .admin-kv-list dt {
 
 .doctors-grid > .reveal {
   display: flex;
+  min-width: 0;
+  width: 100%;
 }
 
 .doctors-empty-card {
@@ -2086,6 +2248,8 @@ html[lang='bn'] .admin-kv-list dt {
   position: relative;
   overflow: hidden;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: #ffffff;
   border: 1px solid rgba(14, 46, 77, 0.095);
   border-radius: 18px;
@@ -2278,6 +2442,8 @@ html[lang='bn'] .admin-kv-list dt {
 /* Split Chamber Hours Strip (Reference Layout) */
 .doctor-schedule-panel {
   margin-top: auto;
+  width: 100%;
+  min-width: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -2316,10 +2482,16 @@ html[lang='bn'] .admin-kv-list dt {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-size: 12.8px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--navy-deep);
+}
+
+.doctor-schedule-row span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .doctor-schedule-row svg {
@@ -2330,20 +2502,24 @@ html[lang='bn'] .admin-kv-list dt {
 /* Bottom Dual Action Buttons (Reference Layout, Royal Hospital Theme) */
 .doctor-card-actions {
   display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .doctor-btn-details,
 .doctor-btn-book {
+  min-width: 0;
+  max-width: 100%;
   height: 42px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  font-size: 13.5px;
+  gap: 6px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -5023,6 +5199,343 @@ html[lang='bn'] .hospital-location-eyebrow {
 }
 
 /* =========================================================
+   Managing Director Message & Regulatory Licenses Section
+   ========================================================= */
+.md-message-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(290px, 34%) minmax(0, 1fr);
+  border-radius: 26px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(0, 136, 204, 0.14);
+  box-shadow: 0 24px 54px -26px rgba(9, 29, 50, 0.16);
+}
+
+.md-message-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  border-top: 2.5px solid #9e1b63;
+  border-right: 2.5px solid #9e1b63;
+  border-bottom: 2.5px solid #9e1b63;
+  border-top-right-radius: 26px;
+  border-bottom-right-radius: 26px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.md-profile-pane {
+  background: linear-gradient(180deg, #eff6fd 0%, #e9f3fb 100%);
+  border-right: 1px solid rgba(14, 46, 77, 0.08);
+  padding: 48px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 24px;
+}
+
+.md-portrait-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 0 6px 6px 0;
+}
+
+.md-portrait-frame {
+  position: relative;
+  z-index: 2;
+  width: 214px;
+  height: 226px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #e1eef9;
+  border: 4px solid #ffffff;
+  box-shadow:
+    0 18px 34px -16px rgba(9, 29, 50, 0.24),
+    0 0 0 1px rgba(0, 136, 204, 0.14);
+}
+
+.md-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+.md-portrait-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 82px;
+  height: 82px;
+  border-right: 3px solid #9e1b63;
+  border-bottom: 3px solid #9e1b63;
+  border-bottom-right-radius: 24px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.md-profile-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.md-profile-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--navy-deep);
+}
+
+.md-profile-role {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #9e1b63;
+}
+
+.md-profile-org {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--slate-muted);
+}
+
+.md-content-pane {
+  position: relative;
+  padding: 46px 50px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.md-quote-mark {
+  position: absolute;
+  top: 32px;
+  right: 42px;
+  color: rgba(0, 136, 204, 0.11);
+  pointer-events: none;
+  user-select: none;
+}
+
+.md-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9e1b63;
+}
+
+.md-eyebrow-rule {
+  width: 28px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #9e1b63;
+  flex-shrink: 0;
+}
+
+.md-headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.7vw, 35px);
+  font-weight: 800;
+  line-height: 1.24;
+  color: var(--navy-deep);
+  max-width: 92%;
+}
+
+.md-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.md-body p {
+  margin: 0;
+  font-size: 15.8px;
+  line-height: 1.75;
+  color: var(--slate-body);
+}
+
+.md-signature {
+  margin-top: 8px;
+  padding: 18px 0 20px;
+  border-top: 1px solid rgba(14, 46, 77, 0.1);
+  border-bottom: 1px dashed rgba(14, 46, 77, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.md-signature-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--navy-deep);
+}
+
+.md-signature-role {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #9e1b63;
+}
+
+.md-signature-org {
+  font-size: 14px;
+  color: var(--slate-muted);
+}
+
+.md-licenses-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.md-licenses-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #1f4d78;
+}
+
+.md-licenses-heading svg {
+  color: var(--cerulean);
+  flex-shrink: 0;
+}
+
+.md-licenses-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.md-license-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid rgba(0, 136, 204, 0.16);
+  background: linear-gradient(180deg, #f4f9fe 0%, #f9fcff 100%);
+  box-shadow: 0 8px 20px -14px rgba(9, 29, 50, 0.16);
+}
+
+.md-license-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #0079b8;
+}
+
+.md-license-berry {
+  border-color: rgba(158, 27, 99, 0.18);
+  background: linear-gradient(180deg, #fdf3f8 0%, #fff9fc 100%);
+}
+
+.md-license-berry::before {
+  background: #f0c2d8;
+}
+
+.md-license-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.md-license-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #e4f2fc;
+  color: #0079b8;
+}
+
+.md-license-berry .md-license-icon {
+  background: #fae4ef;
+  color: #9e1b63;
+}
+
+.md-license-label {
+  font-size: 12.8px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #264867;
+}
+
+.md-license-number {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--navy-deep);
+  line-height: 1.2;
+}
+
+.md-license-berry .md-license-number {
+  color: #9e1b63;
+}
+
+.md-license-badge {
+  padding-top: 10px;
+  border-top: 1px solid rgba(14, 46, 77, 0.08);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.2px;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.md-license-berry .md-license-badge {
+  border-top-color: rgba(158, 27, 99, 0.12);
+  color: #9e1b63;
+}
+
+html[lang='bn'] .md-eyebrow,
+html[lang='bn'] .md-licenses-heading {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[lang='bn'] .md-headline {
+  line-height: 1.32;
+}
+
+html[lang='bn'] .md-body p {
+  line-height: 1.82;
+}
+
+/* =========================================================
    Reduced Motion Respect
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
@@ -5042,6 +5555,14 @@ html[lang='bn'] .hospital-location-eyebrow {
 
   .royal-logo-unified {
     opacity: 1 !important;
+  }
+
+  .royal-logo-wordmark,
+  .royal-logo-probe,
+  .royal-logo-waves,
+  .royal-logo-subtitle,
+  .royal-logo-sheen {
+    opacity: 0 !important;
   }
 }
 
@@ -5128,7 +5649,7 @@ html[lang='bn'] .hospital-location-eyebrow {
   .admin-quick-grid,
   .admin-perm-grid,
   .admin-kv-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .gallery-masonry-grid {
@@ -5168,13 +5689,27 @@ html[lang='bn'] .hospital-location-eyebrow {
   .hospital-location-info-pane {
     padding: 30px 24px;
   }
+
+  .md-message-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .md-profile-pane {
+    border-right: none;
+    border-bottom: 1px solid rgba(14, 46, 77, 0.08);
+    padding: 34px 24px;
+  }
+
+  .md-content-pane {
+    padding: 34px 28px 34px;
+  }
 }
 
 @media (max-width: 768px) {
   .utility-bar {
     height: auto;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding: 6px 14px;
+    font-size: 11.5px;
   }
 
   .utility-bar-left,
@@ -5183,7 +5718,23 @@ html[lang='bn'] .hospital-location-eyebrow {
   }
 
   .utility-bar-inner {
-    justify-content: flex-end;
+    justify-content: space-between;
+  }
+
+  .utility-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .utility-appointments {
+    gap: 4px;
+  }
+
+  .lang-toggle {
+    padding: 2px 8px;
+    font-size: 11px;
   }
 
   .nav-rail,
@@ -5220,9 +5771,34 @@ html[lang='bn'] .hospital-location-eyebrow {
   }
 
   .hero-visual-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 14px 16px;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: none;
+    box-shadow: none;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+
+  .hero-visual-tagline {
+    display: none;
+  }
+
+  .hero-section,
+  .page-hero,
+  .doctors-hero,
+  .doctors-search-section,
+  .doctors-grid-section,
+  .section-pad,
+  .section-pad-tight {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 
   .section-pad {
@@ -5239,6 +5815,85 @@ html[lang='bn'] .hospital-location-eyebrow {
   .doctors-hero {
     padding-top: 24px;
     padding-bottom: 22px;
+  }
+
+  .doctor-card-stage {
+    padding: 18px 16px 12px;
+  }
+
+  .doctor-card .doctor-portrait {
+    width: 196px;
+    height: 222px;
+  }
+
+  .doctor-card-body {
+    padding: 14px 14px 16px;
+    gap: 12px;
+  }
+
+  .doctor-schedule-panel {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .doctor-schedule-label {
+    padding-right: 10px;
+    font-size: 12.2px;
+    gap: 5px;
+  }
+
+  .doctor-schedule-row {
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .doctor-card-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
+    gap: 8px;
+  }
+
+  .doctor-btn-details,
+  .doctor-btn-book {
+    height: 40px;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .md-profile-pane {
+    padding: 28px 18px;
+    gap: 18px;
+  }
+
+  .md-portrait-frame {
+    width: 186px;
+    height: 198px;
+  }
+
+  .md-content-pane {
+    padding: 26px 18px 28px;
+    gap: 14px;
+  }
+
+  .md-quote-mark {
+    top: 18px;
+    right: 18px;
+    transform: scale(0.75);
+    transform-origin: top right;
+  }
+
+  .md-headline {
+    font-size: 24px;
+    max-width: 100%;
+  }
+
+  .md-body p {
+    font-size: 14.8px;
+  }
+
+  .md-licenses-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
   .doctor-day-rail {
@@ -5280,3 +5935,42 @@ html[lang='bn'] .hospital-location-eyebrow {
     transform: translate(-50%, -50%);
   }
 }
+
+@media (max-width: 440px) {
+  .utility-bar {
+    padding: 6px 12px;
+    font-size: 10.5px;
+  }
+
+  .utility-right {
+    gap: 8px;
+  }
+
+  .lang-toggle {
+    padding: 2px 7px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 350px) {
+  .utility-appointments-label {
+    display: none;
+  }
+
+  .doctor-schedule-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .doctor-schedule-label {
+    padding-right: 0;
+    padding-bottom: 6px;
+    border-right: none;
+    border-bottom: 1px solid rgba(14, 46, 77, 0.13);
+  }
+
+  .doctor-card-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

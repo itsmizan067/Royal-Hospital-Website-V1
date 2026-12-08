@@ -8,6 +8,7 @@ import {
   getDoctorInitials,
 } from '../utils/doctorSchedule.js';
 import { useLanguage } from '../context/LanguageContext.jsx';
+import { useSiteContent, pickSiteText } from '../context/SiteContentContext.jsx';
 import {
   formatChamberSummaryLocalized,
   localizeDay,
@@ -17,6 +18,7 @@ import {
 export default function DoctorProfilePage() {
   const { slug } = useParams();
   const { lang, L } = useLanguage();
+  const { content } = useSiteContent();
   const [doctor, setDoctor] = useState(null);
   const [error, setError] = useState('');
 
@@ -52,6 +54,25 @@ export default function DoctorProfilePage() {
   const activeSet = new Set(activeDays);
   const chamberSummary = formatChamberSummaryLocalized(activeDays, lang);
   const initials = getDoctorInitials(doctor.name);
+  const phone = content.contactPage?.phoneAppointments || '+880 1780-800071';
+  const telHref = `tel:${phone.replace(/[^+\d]/g, '') || '+8801780800071'}`;
+  const displayName = lang === 'bn' && doctor.nameBn ? doctor.nameBn : doctor.name;
+  const displayRole = lang === 'bn' && doctor.roleBn ? doctor.roleBn : L(doctor.role, 'বিশেষজ্ঞ চিকিৎসক');
+  const displaySpecialty =
+    lang === 'bn' && doctor.specialtyBn
+      ? doctor.specialtyBn
+      : localizeSpecialtyName(doctor.specialty, lang);
+  const displayQualifications =
+    lang === 'bn' && doctor.qualificationsBn ? doctor.qualificationsBn : doctor.qualifications;
+  const displayBio = lang === 'bn' && doctor.bioBn ? doctor.bioBn : doctor.bio;
+  const displayNotice = pickSiteText(
+    lang,
+    doctor.scheduleNotice,
+    doctor.scheduleNoticeBn,
+    lang === 'bn'
+      ? `রওনা দেওয়ার আগে সিরিয়াল ও চেম্বারের সময় নিশ্চিত করতে ${phone} নম্বরে কল করুন।`
+      : `Call ${phone} to confirm serial time before travel.`
+  );
 
   return (
     <section className="section-pad-tight">
@@ -73,7 +94,7 @@ export default function DoctorProfilePage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="doctor-portrait" style={{ width: 188, height: 226 }}>
               {doctor.portrait ? (
-                <img src={doctor.portrait} alt={doctor.name} referrerPolicy="no-referrer" />
+                <img src={doctor.portrait} alt={displayName} referrerPolicy="no-referrer" />
               ) : (
                 <div className="doctor-monogram" aria-hidden="true">
                   <span className="doctor-monogram-initials" style={{ fontSize: 32 }}>{initials}</span>
@@ -81,21 +102,21 @@ export default function DoctorProfilePage() {
                 </div>
               )}
             </div>
-            <p className="eyebrow">{L(doctor.role, 'বিশেষজ্ঞ চিকিৎসক')}</p>
+            <p className="eyebrow">{displayRole}</p>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <h1 style={{ margin: 0, fontSize: 'clamp(1.75rem, 2.8vw, 2.35rem)', lineHeight: 1.16 }}>
-              {doctor.name}
+              {displayName}
             </h1>
             <p style={{ margin: 0, fontSize: 17.5, color: 'var(--berry)', fontWeight: 600 }}>
-              {localizeSpecialtyName(doctor.specialty, lang)}
+              {displaySpecialty}
             </p>
             <p style={{ margin: 0, fontSize: 15, color: 'var(--navy)' }}>
-              <strong>{L('Qualifications:', 'ডিগ্রি ও যোগ্যতা:')}</strong> {doctor.qualifications}
+              <strong>{L('Qualifications:', 'ডিগ্রি ও যোগ্যতা:')}</strong> {displayQualifications}
             </p>
             <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.65, color: 'var(--slate-muted)' }}>
-              {doctor.bio}
+              {displayBio}
             </p>
 
             <div className="doctor-chamber-box" style={{ maxWidth: 480, marginTop: 4 }}>
@@ -125,10 +146,7 @@ export default function DoctorProfilePage() {
                 })}
               </div>
               <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--slate-muted)' }}>
-                {L(
-                  'Call +880 1780-800071 to confirm serial time before travel.',
-                  'রওনা দেওয়ার আগে সিরিয়াল ও চেম্বারের সময় নিশ্চিত করতে +880 1780-800071 নম্বরে কল করুন।'
-                )}
+                {displayNotice}
               </p>
             </div>
 
@@ -140,8 +158,8 @@ export default function DoctorProfilePage() {
                 <span>{L('Book an Appointment', 'অ্যাপয়েন্টমেন্ট নিন')}</span>
                 <span className="btn-arrow" aria-hidden="true">↗</span>
               </Link>
-              <a href="tel:+8801780800071" className="btn btn-outline tabular-nums">
-                <span>{L('Call +880 1780-800071', 'কল করুন +880 1780-800071')}</span>
+              <a href={telHref} className="btn btn-outline tabular-nums">
+                <span>{L(`Call ${phone}`, `কল করুন ${phone}`)}</span>
               </a>
             </div>
           </div>

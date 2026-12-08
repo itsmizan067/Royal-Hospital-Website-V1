@@ -2,15 +2,35 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { FALLBACK_SITE_CONTENT, pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 
-const HOSPITAL_COORDS = [24.5969, 88.8311]; // Taherpur Municipality, Bagmara, Rajshahi
+const DEFAULT_COORDS = [24.5969, 88.8311]; // Taherpur Municipality, Bagmara, Rajshahi
 const DEFAULT_ZOOM = 15;
 
-const GOOGLE_MAPS_URL =
+const DEFAULT_GOOGLE_MAPS_URL =
   'https://www.google.com/maps/search/?api=1&query=Royal+Ultrasound+%26+Hospital+Taherpur+Bagmara+Rajshahi+Bangladesh';
 
+function escapeHtml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getSafeExternalUrl(url, fallback) {
+  if (typeof url !== 'string') return fallback;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' ? parsed.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function buildHospitalMarkerHtml(label) {
+  const safeLabel = escapeHtml(label);
   return `
     <div class="royal-map-marker">
       <div class="royal-map-pill">
@@ -24,7 +44,7 @@ function buildHospitalMarkerHtml(label) {
             <rect x="15.6" y="11.8" width="2.2" height="2.2" rx="0.4" fill="#d7eaf6" />
           </svg>
         </span>
-        <span class="royal-map-pill-text">${label}</span>
+        <span class="royal-map-pill-text">${safeLabel}</span>
         <span class="royal-map-pill-diamond" aria-hidden="true"></span>
       </div>
       <div class="royal-map-pin" aria-hidden="true">
@@ -46,22 +66,41 @@ export default function HospitalLocationCard({ className = '' }) {
   const mapInstanceRef = useRef(null);
   const markerRef = useRef(null);
 
+  const fallbackLoc = FALLBACK_SITE_CONTENT.home.locationBand;
+  const loc = content?.home?.locationBand || fallbackLoc;
+
+  const lat = Number.isFinite(Number(loc.latitude)) ? Number(loc.latitude) : DEFAULT_COORDS[0];
+  const lng = Number.isFinite(Number(loc.longitude)) ? Number(loc.longitude) : DEFAULT_COORDS[1];
+
   const phoneAppointments = content?.contactPage?.phoneAppointments || '+880 1780-800071';
   const telHref = `tel:${String(phoneAppointments).replace(/[^+\d]/g, '')}`;
-  const hospitalTitle = t('Royal Ultrasound & Hospital', 'রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল');
-
-  const addressEn =
-    content?.home?.locationBand?.mapCardAddress ||
-    'South of Khandakar Mosque, beside the nursery, Taherpur Municipality, Bagmara, Rajshahi, Bangladesh.';
-  const addressBn =
-    'খন্দকার মসজিদের দক্ষিণে, নার্সারির পাশে, তাহেরপুর পৌরসভা, বাগমারা, রাজশাহী, বাংলাদেশ।';
+  const eyebrowText = pickSiteText(lang, loc.eyebrow, loc.eyebrowBn, fallbackLoc.eyebrow);
+  const hospitalTitle = pickSiteText(
+    lang,
+    loc.hospitalName,
+    loc.hospitalNameBn,
+    fallbackLoc.hospitalName
+  );
+  const addressText = pickSiteText(
+    lang,
+    loc.mapCardAddress || loc.description,
+    loc.mapCardAddressBn || loc.descriptionBn,
+    fallbackLoc.mapCardAddress
+  );
+  const hoursStatus = pickSiteText(
+    lang,
+    loc.hoursStatus,
+    loc.hoursStatusBn,
+    fallbackLoc.hoursStatus
+  );
+  const googleMapsUrl = getSafeExternalUrl(loc.googleMapsUrl, DEFAULT_GOOGLE_MAPS_URL);
 
   useEffect(() => {
     const container = mapContainerRef.current;
     if (!container || mapInstanceRef.current) return;
 
     const map = L.map(container, {
-      center: HOSPITAL_COORDS,
+      center: [lat, lng],
       zoom: DEFAULT_ZOOM,
       zoomControl: false,
       scrollWheelZoom: false,
@@ -80,11 +119,10 @@ export default function HospitalLocationCard({ className = '' }) {
       iconAnchor: [135, 102],
     });
 
-    const marker = L.marker(HOSPITAL_COORDS, { icon, interactive: true }).addTo(map);
+    const marker = L.marker([lat, lng], { icon, interactive: true }).addTo(map);
     markerRef.current = marker;
     mapInstanceRef.current = map;
 
-    // Ensure crisp tile layout once visible
     const timer = window.setTimeout(() => {
       map.invalidateSize();
     }, 150);
@@ -97,9 +135,11 @@ export default function HospitalLocationCard({ className = '' }) {
     };
   }, []);
 
-  // Keep custom marker label in sync when user switches between EN & বাংলা
+  // Keep custom marker label & coordinates in sync with CMS edits and EN/বাংলা toggle
   useEffect(() => {
-    if (!markerRef.current) return;
+    if (!markerRef.current || !mapInstanceRef.current) return;
+    markerRef.current.setLatLng([lat, lng]);
+    mapInstanceRef.current.setView([lat, lng], DEFAULT_ZOOM, { animate: false });
     markerRef.current.setIcon(
       L.divIcon({
         className: 'royal-map-divicon',
@@ -108,7 +148,7 @@ export default function HospitalLocationCard({ className = '' }) {
         iconAnchor: [135, 102],
       })
     );
-  }, [hospitalTitle]);
+  }, [hospitalTitle, lat, lng]);
 
   const handleZoomIn = () => {
     mapInstanceRef.current?.zoomIn();
@@ -119,7 +159,7 @@ export default function HospitalLocationCard({ className = '' }) {
   };
 
   const handleRecenter = () => {
-    mapInstanceRef.current?.setView(HOSPITAL_COORDS, DEFAULT_ZOOM, { animate: true });
+    mapInstanceRef.current?.setView([lat, lng], DEFAULT_ZOOM, { animate: true });
   };
 
   return (
@@ -189,19 +229,17 @@ export default function HospitalLocationCard({ className = '' }) {
       <div className="hospital-location-info-pane">
         <div className="hospital-location-eyebrow">
           <span className="hospital-location-eyebrow-rule" aria-hidden="true" />
-          <span>{t('OUR LOCATION', 'আমাদের অবস্থান')}</span>
+          <span>{eyebrowText}</span>
         </div>
 
         <h2 className="hospital-location-title">{hospitalTitle}</h2>
 
-        <p className="hospital-location-address">
-          {lang === 'bn' ? addressBn : addressEn}
-        </p>
+        <p className="hospital-location-address">{addressText}</p>
 
         <div className="hospital-location-meta">
           <div className="hospital-location-status">
             <span className="hospital-location-live-dot" aria-hidden="true" />
-            <span>{t('Open 24 Hours', '২৪ ঘণ্টা খোলা')}</span>
+            <span>{hoursStatus}</span>
           </div>
 
           <div className="hospital-location-phone-row">
@@ -215,7 +253,7 @@ export default function HospitalLocationCard({ className = '' }) {
         </div>
 
         <a
-          href={GOOGLE_MAPS_URL}
+          href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="hospital-location-gmap-btn"

@@ -1,13 +1,21 @@
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 import RoyalLogo from './RoyalLogo.jsx';
 
 export default function Footer() {
-  const { L } = useLanguage();
+  const { lang, L } = useLanguage();
   const { content } = useSiteContent();
   const footer = content.footer;
   const contact = content.contactPage;
+
+  let facebookHref = 'https://facebook.com';
+  try {
+    const parsed = new URL(String(footer.facebookUrl || '').trim());
+    if (parsed.protocol === 'https:') facebookHref = parsed.toString();
+  } catch {
+    // keep safe default
+  }
 
   return (
     <footer className="site-footer">
@@ -26,16 +34,10 @@ export default function Footer() {
               <RoyalLogo height={44} interactive={false} />
             </div>
             <p className="footer-about-copy">
-              {L(
-                footer.description,
-                'তাহেরপুর ও বাগমারার মানুষের জন্য বিশেষজ্ঞ চিকিৎসক, আধুনিক রোগ নির্ণয় সেবা, ৪ডি আল্ট্রাসাউন্ড, Laboratory এবং ২৪/৭ জরুরি বিভাগ ও ফার্মেসি সেবা।'
-              )}
+              {pickSiteText(lang, footer.description, footer.descriptionBn)}
             </p>
             <p className="footer-address-copy">
-              {L(
-                footer.address,
-                'খন্দকার মসজিদের দক্ষিণে, নার্সারির পাশে, তাহেরপুর পৌরসভা, বাগমারা, রাজশাহী।'
-              )}
+              {pickSiteText(lang, footer.address, footer.addressBn)}
             </p>
             <p className="font-bangla footer-motto">{footer.taglineBn}</p>
           </div>
@@ -65,7 +67,7 @@ export default function Footer() {
             <Link to="/about#leadership">{L('Our story & leadership', 'আমাদের পথচলা ও নেতৃত্ব')}</Link>
             <Link to="/gallery">{L('Gallery', 'গ্যালারি')}</Link>
             <Link to="/blog">{L('Blog & News', 'ব্লগ ও সংবাদ')}</Link>
-            <a href="https://facebook.com" target="_blank" rel="noreferrer">
+            <a href={facebookHref} target="_blank" rel="noopener noreferrer">
               {L('Facebook ↗', 'ফেসবুক পেজ ↗')}
             </a>
           </div>
@@ -85,13 +87,15 @@ export default function Footer() {
         </div>
 
         <div className="footer-legal">
+          <span>{pickSiteText(lang, footer.copyright, footer.copyrightBn)}</span>
           <span>
-            {L(
-              footer.copyright,
-              '© ২০২৬ রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল। সর্বস্বত্ব সংরক্ষিত।'
+            {pickSiteText(
+              lang,
+              footer.locationTag,
+              footer.locationTagBn,
+              L('Taherpur · Bagmara · Rajshahi · Bangladesh', 'তাহেরপুর · বাগমারা · রাজশাহী · বাংলাদেশ')
             )}
           </span>
-          <span>{L('Taherpur · Bagmara · Rajshahi · Bangladesh', 'তাহেরপুর · বাগমারা · রাজশাহী · বাংলাদেশ')}</span>
         </div>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { readDb } from '../store/jsonStore.js';
+import { sortOrderedItems } from '../utils/cmsLogic.js';
 
 const router = Router();
 
@@ -7,7 +8,7 @@ router.get('/', async (req, res) => {
   try {
     const { search = '', specialty = '', day = '', featured } = req.query;
     const db = await readDb();
-    let results = [...db.doctors];
+    let results = sortOrderedItems(db.doctors);
 
     if (featured === 'true') {
       results = results.filter((doc) => doc.featured);

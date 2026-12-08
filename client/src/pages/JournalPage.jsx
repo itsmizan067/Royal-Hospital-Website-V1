@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { useSiteContent, pickSiteText } from '../context/SiteContentContext.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
 
 const BLOG_CATEGORIES = [
@@ -193,14 +193,16 @@ export default function JournalPage() {
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="eyebrow-row">
             <span className="eyebrow-rule" />
-            <p className="eyebrow">{L(blogCopy.heroEyebrow, 'ব্লগ ও সংবাদ')}</p>
+            <p className="eyebrow">{pickSiteText(lang, blogCopy.heroEyebrow, blogCopy.heroEyebrowBn, 'ব্লগ ও সংবাদ')}</p>
           </div>
           <h1 className="page-hero-title">
-            {L(blogCopy.heroTitle, 'হাসপাতালের খবর, নতুন ডাক্তার আপডেট ও স্বাস্থ্য পরামর্শ')}
+            {pickSiteText(lang, blogCopy.heroTitle, blogCopy.heroTitleBn, 'হাসপাতালের খবর, নতুন ডাক্তার আপডেট ও স্বাস্থ্য পরামর্শ')}
           </h1>
           <p className="section-lead" style={{ maxWidth: 660 }}>
-            {L(
+            {pickSiteText(
+              lang,
               blogCopy.heroDescription,
+              blogCopy.heroDescriptionBn,
               'নতুন বিশেষজ্ঞ চিকিৎসক যোগদান, হেলথ ক্যাম্প বিজ্ঞপ্তি, রোগ নির্ণয় সেবা আপডেট এবং দৈনন্দিন স্বাস্থ্য পরামর্শ পড়ুন।'
             )}
           </p>

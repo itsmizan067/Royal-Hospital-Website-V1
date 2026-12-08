@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { readDb } from '../store/jsonStore.js';
+import { sortOrderedItems } from '../utils/cmsLogic.js';
 
 const router = Router();
 
@@ -7,8 +8,8 @@ router.get('/', async (_req, res) => {
   try {
     const db = await readDb();
     res.json({
-      specialties: db.specialties,
-      services: db.services,
+      specialties: sortOrderedItems(db.specialties),
+      services: sortOrderedItems(db.services),
     });
   } catch (err) {
     res.status(500).json({ error: err.message || 'Failed to load services' });

@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import HospitalLocationCard from '../components/HospitalLocationCard.jsx';
+import ManagingDirectorSection from '../components/ManagingDirectorSection.jsx';
 import Reveal from '../components/Reveal.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 
 export default function AboutPage() {
-  const { L } = useLanguage();
+  const { lang, L } = useLanguage();
   const { content } = useSiteContent();
   const about = content.aboutPage;
 
@@ -19,16 +20,13 @@ export default function AboutPage() {
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="eyebrow-row">
             <span className="eyebrow-rule" />
-            <p className="eyebrow">{L(about.heroEyebrow, 'আমাদের সম্পর্কে')}</p>
+            <p className="eyebrow">{pickSiteText(lang, about.heroEyebrow, about.heroEyebrowBn)}</p>
           </div>
           <h1 className="page-hero-title">
-            {L(about.heroTitle, 'তাহেরপুর ও বাগমারায় আধুনিক ও মানবিক চিকিৎসাসেবার নির্ভরযোগ্য ঠিকানা।')}
+            {pickSiteText(lang, about.heroTitle, about.heroTitleBn)}
           </h1>
           <p className="section-lead" style={{ maxWidth: 700 }}>
-            {L(
-              about.heroDescription,
-              '২০১৮ সালে প্রতিষ্ঠিত রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল বিশেষজ্ঞ চিকিৎসক, ৪ডি আল্ট্রাসাউন্ড, আধুনিক প্যাথলজি Laboratory এবং ২৪/৭ জরুরি বিভাগ ও ফার্মেসি সেবা নিয়ে মানুষের পাশে রয়েছে।'
-            )}
+            {pickSiteText(lang, about.heroDescription, about.heroDescriptionBn)}
           </p>
         </div>
       </section>
@@ -62,19 +60,18 @@ export default function AboutPage() {
           </Reveal>
 
           <Reveal direction="right" delay={100}>
-            <div id="leadership" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div className="eyebrow-row">
                 <span className="eyebrow-rule" />
-                <p className="eyebrow">{L(about.missionEyebrow, 'আমাদের লক্ষ্য ও সেবা')}</p>
+                <p className="eyebrow">
+                  {pickSiteText(lang, about.missionEyebrow, about.missionEyebrowBn)}
+                </p>
               </div>
               <h2 className="section-heading" style={{ fontSize: 36 }}>
-                {L(about.missionTitle, 'আধুনিক রোগ নির্ণয় সেবা ও আন্তরিক চিকিৎসাসেবা প্রতিটি রোগীর জন্য।')}
+                {pickSiteText(lang, about.missionTitle, about.missionTitleBn)}
               </h2>
               <p className="section-lead">
-                {L(
-                  about.missionDescription,
-                  'নিয়মিত বহির্বিভাগ (OPD) চেম্বার, অভিজ্ঞ বিশেষজ্ঞ চিকিৎসক, নির্ভুল Laboratory রিপোর্ট এবং সার্বক্ষণিক জরুরি চিকিৎসাসেবা নিশ্চিত করে আমরা রোগী ও পরিবারের আস্থা অর্জন করেছি।'
-                )}
+                {pickSiteText(lang, about.missionDescription, about.missionDescriptionBn)}
               </p>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 8 }}>
                 <Link to="/doctors" className="btn btn-primary">
@@ -91,8 +88,17 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* Managing Director Message & Official Regulatory Licenses */}
+      <section className="section-pad" id="leadership">
+        <div className="container">
+          <Reveal>
+            <ManagingDirectorSection />
+          </Reveal>
+        </div>
+      </section>
+
       {/* Dedicated Hospital Location Section on About Royal Page */}
-      <section className="section-pad" id="location">
+      <section className="tint-band section-pad" id="location">
         <div className="container">
           <Reveal>
             <HospitalLocationCard />

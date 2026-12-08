@@ -7,7 +7,7 @@ import HospitalLocationCard from '../components/HospitalLocationCard.jsx';
 import Reveal from '../components/Reveal.jsx';
 import RoyalLogo from '../components/RoyalLogo.jsx';
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { useSiteContent } from '../context/SiteContentContext.jsx';
+import { pickSiteText, useSiteContent } from '../context/SiteContentContext.jsx';
 import { localizeBlogCategory, localizeSpecialtyName } from '../utils/i18n.js';
 
 const SPECIALTIES = [
@@ -99,6 +99,7 @@ export default function HomePage() {
             data.specialties.slice(0, 10).map((item, idx) => ({
               num: String(idx + 1).padStart(2, '0'),
               name: item.name,
+              nameBn: item.nameBn || '',
               slug: item.slug,
             }))
           );
@@ -128,12 +129,6 @@ export default function HomePage() {
     );
   };
 
-  const heroMetricsBn = [
-    { value: '২৪/৭', label: 'জরুরি বিভাগ ও ফার্মেসি' },
-    { value: '১২+', label: 'বিশেষজ্ঞ চিকিৎসক' },
-    { value: '৪ডি', label: 'আল্ট্রাসাউন্ড ও রোগ নির্ণয় সেবা' },
-  ];
-
   return (
     <div>
       {/* Flagship Split Hero with Continuous Minimal Dynamic Background */}
@@ -145,29 +140,19 @@ export default function HomePage() {
             <div className="eyebrow-row">
               <span className="eyebrow-rule" />
               <p className="eyebrow">
-                {L(home.hero.eyebrow, 'তাহেরপুর, বাগমারা · ২০১৮ সাল থেকে পরিবারের নির্ভরযোগ্য চিকিৎসাসেবা')}
+                {pickSiteText(lang, home.hero.eyebrow, home.hero.eyebrowBn)}
               </p>
             </div>
 
             <h1 className="hero-title">
-              {lang === 'bn' ? (
-                <>
-                  আপনার ঘরের কাছেই{' '}
-                  <span className="hero-title-accent">নির্ভরযোগ্য বিশেষজ্ঞ চিকিৎসা।</span>
-                </>
-              ) : (
-                <>
-                  {home.hero.title}{' '}
-                  <span className="hero-title-accent">{home.hero.titleAccent}</span>
-                </>
-              )}
+              {pickSiteText(lang, home.hero.title, home.hero.titleBn)}{' '}
+              <span className="hero-title-accent">
+                {pickSiteText(lang, home.hero.titleAccent, home.hero.titleAccentBn)}
+              </span>
             </h1>
 
             <p className="hero-subtitle">
-              {L(
-                home.hero.subtitle,
-                'তাহেরপুর ও বাগমারার মানুষের জন্য বিশেষজ্ঞ চিকিৎসক, ৪ডি আল্ট্রাসাউন্ড, আধুনিক প্যাথলজি Laboratory এবং ২৪/৭ জরুরি বিভাগ ও ফার্মেসি সেবা।'
-              )}
+              {pickSiteText(lang, home.hero.subtitle, home.hero.subtitleBn)}
             </p>
 
             <div className="hero-actions">
@@ -182,10 +167,14 @@ export default function HomePage() {
             </div>
 
             <div className="hero-metrics">
-              {(lang === 'bn' ? heroMetricsBn : home.hero.metrics || []).map((metric, idx) => (
+              {(home.hero.metrics || []).map((metric, idx) => (
                 <div key={idx} className="hero-metric">
-                  <span className="hero-metric-value">{metric.value}</span>
-                  <span className="hero-metric-label">{metric.label}</span>
+                  <span className="hero-metric-value">
+                    {pickSiteText(lang, metric.value, metric.valueBn)}
+                  </span>
+                  <span className="hero-metric-label">
+                    {pickSiteText(lang, metric.label, metric.labelBn)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -202,10 +191,10 @@ export default function HomePage() {
               <div className="hero-visual-scrim" />
               <div className="hero-visual-footer">
                 <div className="hero-visual-tagline">
-                  <strong>{L(home.hero.visualTitle, 'প্রতিটি মানুষ। প্রতিটি যত্ন।')}</strong>
-                  <span>{L(home.hero.visualSubtitle, 'রয়্যাল আল্ট্রাসাউন্ড এন্ড হসপিটাল · তাহেরপুর')}</span>
+                  <strong>{pickSiteText(lang, home.hero.visualTitle, home.hero.visualTitleBn)}</strong>
+                  <span>{pickSiteText(lang, home.hero.visualSubtitle, home.hero.visualSubtitleBn)}</span>
                 </div>
-                <RoyalLogo height={36} interactive={false} />
+                <RoyalLogo height={40} interactive={true} loop={true} />
               </div>
             </div>
           </div>
@@ -296,17 +285,20 @@ export default function HomePage() {
               <div style={{ maxWidth: 640 }}>
                 <div className="eyebrow-row" style={{ marginBottom: 12 }}>
                   <span className="eyebrow-rule" />
-                  <p className="eyebrow">{L(home.specialtiesHeader.eyebrow, 'আমাদের ডিপার্টমেন্টসমূহ')}</p>
+                  <p className="eyebrow">
+                    {pickSiteText(lang, home.specialtiesHeader.eyebrow, home.specialtiesHeader.eyebrowBn)}
+                  </p>
                 </div>
                 <h2 className="section-heading">
-                  {L(home.specialtiesHeader.title, 'প্রয়োজনীয় সব ডিপার্টমেন্ট ও বিশেষজ্ঞ চিকিৎসক এক জায়গায়।')}
+                  {pickSiteText(lang, home.specialtiesHeader.title, home.specialtiesHeader.titleBn)}
                 </h2>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
                 <p className="section-lead" style={{ maxWidth: 360 }}>
-                  {L(
+                  {pickSiteText(
+                    lang,
                     home.specialtiesHeader.description,
-                    'মেডিসিন, গাইনি, শিশু, সার্জারি ও ENT সহ ১০টিরও বেশি ডিপার্টমেন্টে নিয়মিত বহির্বিভাগ (OPD) চেম্বার ও পরামর্শ।'
+                    home.specialtiesHeader.descriptionBn
                   )}
                 </p>
                 <Link to="/services" className="text-action-link" style={{ fontSize: 15 }}>
@@ -379,30 +371,28 @@ export default function HomePage() {
               <div className="eyebrow-row">
                 <span className="eyebrow-rule" />
                 <p className="eyebrow" style={{ color: '#7dd3fc' }}>
-                  {L(home.diagnosticsBand.eyebrow, 'রোগ নির্ণয় সেবা')}
+                  {pickSiteText(lang, home.diagnosticsBand.eyebrow, home.diagnosticsBand.eyebrowBn)}
                 </p>
               </div>
               <h2 className="section-heading" style={{ color: '#ffffff' }}>
-                {L(home.diagnosticsBand.title, 'নির্ভুল পরীক্ষা ও দ্রুত রিপোর্ট — আধুনিক রোগ নির্ণয় সেবা।')}
+                {pickSiteText(lang, home.diagnosticsBand.title, home.diagnosticsBand.titleBn)}
               </h2>
               <p style={{ margin: 0, fontSize: 17, lineHeight: 1.7, color: 'var(--ice-text)' }}>
-                {L(
+                {pickSiteText(
+                  lang,
                   home.diagnosticsBand.description,
-                  '৪ডি কালার আল্ট্রাসাউন্ড, ডিজিটাল X-Ray, ECG এবং আধুনিক প্যাথলজি Laboratory পরীক্ষার মাধ্যমে দ্রুত ও নির্ভরযোগ্য রিপোর্ট পাচ্ছেন তাহেরপুরেই।'
+                  home.diagnosticsBand.descriptionBn
                 )}
               </p>
 
               <div className="grid-2" style={{ gap: 14, marginTop: 4 }}>
-                {(lang === 'bn'
-                  ? DIAGNOSTIC_CAPABILITIES.map((c) => ({ title: c.titleBn, detail: c.detailBn }))
-                  : home.diagnosticsBand.cards || DIAGNOSTIC_CAPABILITIES
-                ).map((cap, idx) => (
+                {(home.diagnosticsBand.cards || DIAGNOSTIC_CAPABILITIES).map((cap, idx) => (
                   <div key={idx} className="dark-feature-card">
                     <h3 style={{ margin: '0 0 6px', fontSize: 16, fontWeight: 700, color: '#ffffff' }}>
-                      {cap.title}
+                      {pickSiteText(lang, cap.title, cap.titleBn)}
                     </h3>
                     <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--ice-subtext)' }}>
-                      {cap.detail}
+                      {pickSiteText(lang, cap.detail, cap.detailBn)}
                     </p>
                   </div>
                 ))}
@@ -440,10 +430,12 @@ export default function HomePage() {
               <div>
                 <div className="eyebrow-row" style={{ marginBottom: 12 }}>
                   <span className="eyebrow-rule" />
-                  <p className="eyebrow">{L(home.doctorsHeader.eyebrow, 'বিশেষজ্ঞ চিকিৎসক')}</p>
+                  <p className="eyebrow">
+                    {pickSiteText(lang, home.doctorsHeader.eyebrow, home.doctorsHeader.eyebrowBn)}
+                  </p>
                 </div>
                 <h2 className="section-heading">
-                  {L(home.doctorsHeader.title, 'আমাদের অভিজ্ঞ ডাক্তার ও চেম্বারের সময়')}
+                  {pickSiteText(lang, home.doctorsHeader.title, home.doctorsHeader.titleBn)}
                 </h2>
               </div>
               <Link to="/doctors" className="btn btn-secondary">
@@ -470,10 +462,12 @@ export default function HomePage() {
             <div style={{ maxWidth: 640, marginBottom: 24 }}>
               <div className="eyebrow-row" style={{ marginBottom: 10 }}>
                 <span className="eyebrow-rule" />
-                <p className="eyebrow">{L(home.visitSteps.eyebrow, 'সহজ চিকিৎসাসেবা প্রক্রিয়া')}</p>
+                <p className="eyebrow">
+                  {pickSiteText(lang, home.visitSteps.eyebrow, home.visitSteps.eyebrowBn)}
+                </p>
               </div>
               <h2 className="section-heading">
-                {L(home.visitSteps.title, 'অ্যাপয়েন্টমেন্ট থেকে রিপোর্ট — সহজ ৩টি ধাপে সেবা নিন।')}
+                {pickSiteText(lang, home.visitSteps.title, home.visitSteps.titleBn)}
               </h2>
             </div>
           </Reveal>
@@ -486,18 +480,18 @@ export default function HomePage() {
                 { to: '/patient-guide', label: L('Read the patient guide', 'রোগীর নির্দেশিকা পড়ুন') },
               ];
               const cta = linkTargets[idx] || linkTargets[0];
-              const bnStep = VISIT_STEPS_BN[idx];
+              const bnFallback = VISIT_STEPS_BN[idx];
               return (
                 <Reveal key={idx} delay={idx * 90}>
                   <div className="step-card" style={{ height: '100%' }}>
                     <span className="step-number">
-                      {lang === 'bn' && bnStep ? bnStep.stepLabel : step.stepLabel}
+                      {pickSiteText(lang, step.stepLabel, step.stepLabelBn || bnFallback?.stepLabel)}
                     </span>
                     <h3 style={{ margin: 0, fontSize: 23, lineHeight: 1.25, color: 'var(--navy-deep)' }}>
-                      {lang === 'bn' && bnStep ? bnStep.title : step.title}
+                      {pickSiteText(lang, step.title, step.titleBn || bnFallback?.title)}
                     </h3>
                     <p style={{ margin: 0, fontSize: 16, lineHeight: 1.65, color: 'var(--slate-muted)', flex: 1 }}>
-                      {lang === 'bn' && bnStep ? bnStep.description : step.description}
+                      {pickSiteText(lang, step.description, step.descriptionBn || bnFallback?.description)}
                     </p>
                     <Link to={cta.to} className="text-action-link" style={{ fontSize: 15 }}>
                       <span>{cta.label}</span>
@@ -526,16 +520,15 @@ export default function HomePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'flex-start' }}>
               <div className="eyebrow-row">
                 <span className="eyebrow-rule" />
-                <p className="eyebrow">{L(home.storyBand.eyebrow, 'আমাদের পথচলা')}</p>
+                <p className="eyebrow">
+                  {pickSiteText(lang, home.storyBand.eyebrow, home.storyBand.eyebrowBn)}
+                </p>
               </div>
               <h2 className="section-heading">
-                {L(home.storyBand.title, 'তাহেরপুর ও বাগমারার মানুষের আস্থার হাসপাতাল।')}
+                {pickSiteText(lang, home.storyBand.title, home.storyBand.titleBn)}
               </h2>
               <p className="section-lead">
-                {L(
-                  home.storyBand.description,
-                  '২০১৮ সাল থেকে আমাদের লক্ষ্য ছিল একটাই — ভালো ডাক্তার, নির্ভরযোগ্য রোগ নির্ণয় সেবা এবং জরুরি চিকিৎসাসেবার জন্য যেন কোনো পরিবারকে দূরের শহরে ছুটতে না হয়।'
-                )}
+                {pickSiteText(lang, home.storyBand.description, home.storyBand.descriptionBn)}
               </p>
               <Link to="/about" className="btn btn-secondary" style={{ marginTop: 4 }}>
                 <span>{L('Read the Royal Care story', 'আমাদের সম্পর্কে আরও জানুন')}</span>
@@ -599,17 +592,14 @@ export default function HomePage() {
               color: 'transparent',
             }}
           >
-            {L(home.urgentBanner.badge, '২৪/৭')}
+            {pickSiteText(lang, home.urgentBanner.badge, home.urgentBanner.badgeBn)}
           </span>
           <div style={{ flex: 1, minWidth: 260 }}>
             <h2 style={{ margin: '0 0 8px', fontSize: 30, color: '#ffffff' }}>
-              {L(home.urgentBanner.title, '২৪/৭ জরুরি চিকিৎসাসেবা ও ফার্মেসি')}
+              {pickSiteText(lang, home.urgentBanner.title, home.urgentBanner.titleBn)}
             </h2>
             <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: 'var(--ice-text)' }}>
-              {L(
-                home.urgentBanner.description,
-                'দিনরাত যেকোনো সময় জরুরি বিভাগ, প্রাথমিক চিকিৎসা, অক্সিজেন সাপোর্ট এবং ফার্মেসি সেবা খোলা রয়েছে।'
-              )}
+              {pickSiteText(lang, home.urgentBanner.description, home.urgentBanner.descriptionBn)}
             </p>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -644,10 +634,12 @@ export default function HomePage() {
               <div>
                 <div className="eyebrow-row" style={{ marginBottom: 12 }}>
                   <span className="eyebrow-rule" />
-                  <p className="eyebrow">{L(home.journalHeader.eyebrow, 'ব্লগ ও সংবাদ')}</p>
+                  <p className="eyebrow">
+                    {pickSiteText(lang, home.journalHeader.eyebrow, home.journalHeader.eyebrowBn)}
+                  </p>
                 </div>
                 <h2 className="section-heading">
-                  {L(home.journalHeader.title, 'স্বাস্থ্য পরামর্শ ও হাসপাতালের সাম্প্রতিক খবর')}
+                  {pickSiteText(lang, home.journalHeader.title, home.journalHeader.titleBn)}
                 </h2>
               </div>
               <Link to="/blog" className="btn btn-secondary">

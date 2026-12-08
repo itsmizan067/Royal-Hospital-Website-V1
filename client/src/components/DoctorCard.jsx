@@ -8,7 +8,14 @@ export default function DoctorCard({ doctor }) {
   const activeDays = normalizeChamberDays(doctor.chamberDays);
   const chamberSummary = formatChamberSummaryLocalized(activeDays, lang);
   const initials = getDoctorInitials(doctor.name);
-  const specialtyLabel = localizeSpecialtyName(doctor.specialty, lang);
+  const displayName =
+    lang === 'bn' && typeof doctor.nameBn === 'string' && doctor.nameBn.trim()
+      ? doctor.nameBn.trim()
+      : doctor.name;
+  const specialtyLabel =
+    lang === 'bn' && typeof doctor.specialtyBn === 'string' && doctor.specialtyBn.trim()
+      ? doctor.specialtyBn.trim()
+      : localizeSpecialtyName(doctor.specialty, lang);
 
   return (
     <article className="doctor-card">
@@ -17,10 +24,10 @@ export default function DoctorCard({ doctor }) {
         <Link
           to={`/doctors/${doctor.slug}`}
           className="doctor-portrait"
-          aria-label={L(`View profile of ${doctor.name}`, `${doctor.name}-এর বিস্তারিত দেখুন`)}
+          aria-label={L(`View profile of ${displayName}`, `${displayName}-এর বিস্তারিত দেখুন`)}
         >
           {doctor.portrait ? (
-            <img src={doctor.portrait} alt={doctor.name} referrerPolicy="no-referrer" />
+            <img src={doctor.portrait} alt={displayName} referrerPolicy="no-referrer" />
           ) : (
             <div className="doctor-monogram" aria-hidden="true">
               <span className="doctor-monogram-initials">{initials}</span>
@@ -36,7 +43,7 @@ export default function DoctorCard({ doctor }) {
       <div className="doctor-card-body">
         <div className="doctor-identity">
           <h3 className="doctor-name">
-            <Link to={`/doctors/${doctor.slug}`}>{doctor.name}</Link>
+            <Link to={`/doctors/${doctor.slug}`}>{displayName}</Link>
           </h3>
           <span className="doctor-specialty-tag">
             <svg
